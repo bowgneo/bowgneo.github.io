@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="从 KVCacheConfig 和 KVCacheSpec 的关系讲起，追踪 EngineCore 怎样汇总 spec，以及 vLLM-Ascend 怎样为模型分组。">
+  <title>vLLM-Ascend 的 KV cache 分组 · vLLM KV cache 分组机制</title>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html">
+  <link rel="stylesheet" href="assets/article.css?v=1f3442dd25">
+  <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
+  <script src="../../assets/theme.js?v=appearance-switch"></script>
+  <script src="/assets/pageviews.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="https://bowgneo.github.io/">grant</a><a href="index.html">系列目录</a></nav></header>
+  <main class="article" id="main"><article><h1>vLLM-Ascend 的 KV cache 分组</h1><aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol><li><a href="#kv-cache-structures">分组与配置的数据结构</a></li><li><a href="#section-1">EngineCore 汇总各 Worker 的缓存规格</a></li><li><a href="#section-2">vLLM-Ascend 为模型选择分组规则</a></li></ol></nav></details></aside><p class="version-note">vLLM releases/v0.33.0 · vLLM-Ascend releases/v0.33.0rc · Model Runner V2</p>
+<p>分组的输入是 Worker 返回的 cache entry。每条 entry 包含一个 <code>layer_name</code> 和对应的 <code>KVCacheSpec</code>。<a href="01-grouping-basics.html#section-4">Worker 怎样收集 spec</a></p>
+<h2 id="kv-cache-structures">分组与配置的数据结构</h2>
+<pre><code class="language-python">@dataclass
+class KVCacheConfig:
+    num_blocks: int
+    kv_cache_tensors: list[KVCacheTensor]
+    kv_cache_groups: list[KVCacheGroupSpec]
+</code></pre>
+<p><code>num_blocks</code> 记录 block ID 的总数。<code>kv_cache_groups</code> 保存分组，<code>kv_cache_tensors</code> 保存内存布局。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/kv_cache_interface.py#L1525-L1533">配置字段</a></p>
+<pre><code class="language-python">@dataclass
+class KVCacheGroupSpec:
+    layer_names: list[str]
+    kv_cache_spec: KVCacheSpec
+</code></pre>
+<p><code>layer_names</code> 记录共用一张 <code>block table</code> 的 entry 名，该组的 <code>block_size</code> 由 <code>kv_cache_spec</code> 给出。使用 <code>UniformTypeKVCacheSpecs</code> 时，组内各条 entry 的规格也按名字保存。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/kv_cache_interface.py#L1504-L1513">分组字段</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/kv_cache_interface.py#L1363-L1370">按成员保存规格</a></p>
+<pre><code class="language-python">@dataclass(frozen=True)
+class KVCacheSpec:
+    block_size: int
+
+    @property
+    def page_size_bytes(self) -&gt; int:
+        raise NotImplementedError
+</code></pre>
+<p><code>block_size</code> 是一个 block 覆盖的 token 数，<code>page_size_bytes</code> 是一页的字节数。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/kv_cache_interface.py#L201-L206">block_size</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/kv_cache_interface.py#L258-L266">page_size_bytes</a></p>
+<pre><code class="language-python">@dataclass
+class KVCacheTensor:
+    size: int
+    layers: list[str]
+    layer_stride: int
+    block_stride: int
+    offset: int = 0
+</code></pre>
+<p><code>size</code> 是底层内存的字节数，<code>offset</code> 是 <code>layers</code> 中首条 entry 的首块偏移。用 entry 在 <code>layers</code> 里的下标 <code>i</code> 和 <code>block_id</code> 计算页起点的字节偏移。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/kv_cache_interface.py#L1474-L1494">布局字段与页偏移</a></p>
+<pre><code class="language-text">offset + i × layer_stride
+       + block_id × block_stride
+</code></pre>
+<figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="KVCacheConfig 的分组列表、布局列表和组规格" tabindex="0"><a href="assets/50-kv-cache-structures.svg?v=0998154dc7" target="_blank" aria-label="放大查看 KVCacheConfig 的分组列表、布局列表和组规格"><img src="assets/50-kv-cache-structures.svg?v=0998154dc7" alt="KVCacheConfig 的分组列表、布局列表和组规格" loading="lazy"></a></div><figcaption>KVCacheConfig 的分组列表、布局列表和组规格 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/50-kv-cache-structures.svg?v=0998154dc7" target="_blank">放大</a> · <a href="assets/50-kv-cache-structures.excalidraw" download>Excalidraw</a></figcaption></figure>
+<h2 id="section-1">EngineCore 汇总各 Worker 的缓存规格</h2>
+<p>EngineCore 启动时从各 Worker 收集 <code>KVCacheSpec</code>，据此确定哪些模块共用一张 <code>block table</code>。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L251-L258">收集 spec</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L282-L296">布局与分组</a></p>
+<figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="EngineCore 收集各 Worker 的 spec，由 builder 生成全模型分组" tabindex="0"><a href="assets/28-kv-cache-grouping-sequence.svg?v=f62c2812fc" target="_blank" aria-label="放大查看 EngineCore 收集各 Worker 的 spec，由 builder 生成全模型分组"><img src="assets/28-kv-cache-grouping-sequence.svg?v=f62c2812fc" alt="EngineCore 收集各 Worker 的 spec，由 builder 生成全模型分组" loading="lazy"></a></div><figcaption>EngineCore 收集各 Worker 的 spec，由 builder 生成全模型分组 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/28-kv-cache-grouping-sequence.svg?v=f62c2812fc" target="_blank">放大</a> · <a href="assets/28-kv-cache-grouping-sequence.excalidraw" download>Excalidraw</a></figcaption></figure>
+<p><code>get_global_kv_cache_groups()</code> 按 <code>layer_name</code> 汇总各 Worker 返回的 spec。同一个 <code>layer_name</code> 只登记一份，多个 Worker 上报的 spec 必须一致。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1616-L1628">汇总各 Worker 的 spec</a></p>
+<pre><code class="language-python">def get_global_kv_cache_groups(
+    vllm_config: VllmConfig,
+    kv_cache_specs: list[dict[str, KVCacheSpec]],
+) -&gt; list[KVCacheGroupSpec]:
+    # ...
+    builder = get_kv_cache_config_builder(vllm_config)
+    # ...
+    merged_kv_cache_specs: dict[str, KVCacheSpec] = {}
+    for kv_cache_spec_one_worker in kv_cache_specs:
+        for layer_name, layer_spec in kv_cache_spec_one_worker.items():
+            if layer_name not in merged_kv_cache_specs:
+                merged_kv_cache_specs[layer_name] = layer_spec
+            else:
+                assert merged_kv_cache_specs[layer_name] == layer_spec, (
+                    &quot;The KV cache specs for the same layer are different &quot;
+                    &quot;across workers. This is not supported yet.&quot;
+                )
+    # ...
+    global_kv_cache_groups = get_kv_cache_groups_from_builder(
+        builder, vllm_config, merged_kv_cache_specs
+    )
+    # ...
+    return global_kv_cache_groups
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1607-L1610">函数签名</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1614-L1614">获取 builder</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1619-L1628">汇总 spec</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1646-L1648">调用分组</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1657-L1657">返回结果</a></p>
+<p><code>get_kv_cache_groups_from_builder()</code> 把汇总的 spec 交给当前平台的 builder，得到全模型的 <code>list[KVCacheGroupSpec]</code>。每一项记录一个 KV cache group 的成员和缓存规格。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/kv_cache_interface.py#L1504-L1513">分组结果的字段</a></p>
+<pre><code class="language-python">def get_kv_cache_groups_from_builder(
+    builder: KVCacheConfigBuilder,
+    vllm_config: VllmConfig,
+    kv_cache_spec: dict[str, KVCacheSpec],
+) -&gt; list[KVCacheGroupSpec]:
+    # ...
+    groups = builder.get_kv_cache_groups(vllm_config, kv_cache_spec)
+    _check_exact_partition(groups, kv_cache_spec)
+    return groups
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1203-L1207">函数签名</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1213-L1215">调用 builder 并返回分组</a></p>
+<h2 id="section-2">vLLM-Ascend 为模型选择分组规则</h2>
+<p><code>NPUPlatform</code> 在 <code>vllm_ascend/platform.py</code> 中指定 KV cache 分组使用 <code>AscendKVCacheConfigBuilder</code>。</p>
+<pre><code class="language-python">class NPUPlatform(Platform):
+    # ...
+    @classmethod
+    def get_kv_cache_config_builder_cls(cls, vllm_config: VllmConfig) -&gt; str:
+        return &quot;vllm_ascend.core.kv_cache_config_builder.AscendKVCacheConfigBuilder&quot;
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/platform.py#L108-L108">NPUPlatform</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/platform.py#L129-L131">指定 vLLM-Ascend 的 builder</a></p>
+<p>开始分组时，<code>get_kv_cache_config_builder()</code> 读取当前平台返回的类路径，创建 <code>AscendKVCacheConfigBuilder</code> 实例。</p>
+<pre><code class="language-python">def get_kv_cache_config_builder(
+    vllm_config: &quot;VllmConfig&quot;,
+) -&gt; KVCacheConfigBuilder:
+    # ...
+    from vllm.platforms import current_platform
+
+    builder_cls = resolve_obj_by_qualname(
+        current_platform.get_kv_cache_config_builder_cls(vllm_config)
+    )
+    return builder_cls()
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_config_builder.py#L87-L89">函数签名</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_config_builder.py#L98-L103">按平台创建 builder</a></p>
+<p>vLLM-Ascend 为部分模型和缓存布局提供专用分组规则。<code>get_kv_cache_groups()</code> 根据模型配置和缓存规格选择适用的规则，未匹配时交给 vLLM 的默认 builder。</p>
+<pre><code class="language-python">class AscendKVCacheConfigBuilder(DefaultKVCacheConfigBuilder):
+    # ...
+    def get_kv_cache_groups(
+        self,
+        vllm_config: VllmConfig,
+        kv_cache_spec: dict[str, KVCacheSpec],
+    ) -&gt; list[KVCacheGroupSpec]:
+        # ...
+        if vllm_config.model_config.hf_config.model_type == &quot;kimi_k31&quot;:
+            return paired_sfa_cache_groups(vllm_config, kv_cache_spec)
+        step5_groups = get_step5_kv_cache_groups(vllm_config, kv_cache_spec, super().get_kv_cache_groups)
+        if step5_groups is not None:
+            return step5_groups
+        # ...
+        if any(is_glm5_next_cache_spec(spec) for spec in kv_cache_spec.values()):
+            return get_glm5_next_kv_cache_groups(vllm_config, kv_cache_spec)
+
+        qwen4_exp_groups = get_qwen4_exp_kv_cache_groups(vllm_config, kv_cache_spec, super().get_kv_cache_groups)
+        if qwen4_exp_groups is not None:
+            return qwen4_exp_groups
+
+        if is_deepseek_v41_cache(kv_cache_spec):
+            return make_cache_groups(group_cache_specs(kv_cache_spec))
+
+        grouped_specs = group_and_unify_kv_cache_specs(kv_cache_spec)
+        if grouped_specs is not None and len(grouped_specs) &gt;= 2:
+            # ...
+            return _get_kv_cache_groups_uniform_groups(grouped_specs)
+
+        kimi_k3_groups = _get_kimi_k3_dspark_mixed_kv_cache_groups(kv_cache_spec)
+        if kimi_k3_groups is not None:
+            return kimi_k3_groups
+
+        return super().get_kv_cache_groups(vllm_config, kv_cache_spec)
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L83-L83">vLLM-Ascend 的 builder</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L86-L90">分组方法</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L97-L101">Kimi K3.1 与 Step5</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L107-L118">GLM-Next 到混合页大小分组</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L121-L127">返回分组或调用父类</a></p>
+</article><nav class="pagination" aria-label="上下篇"><a href="01-grouping-basics.html">← 上一篇<br>为什么要给 KV cache 分组</a><a class="next" href="index.html">返回系列目录 →</a></nav></main>
+</body>
+</html>
