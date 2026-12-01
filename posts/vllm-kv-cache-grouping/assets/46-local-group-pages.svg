@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="508" viewBox="0 0 960 508" role="img"><title>46-local-group-pages</title><rect width="960" height="508" fill="#ffffff"/><text data-wrap-width="896" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="28" font-weight="600"><tspan x="32" y="52">按 Worker 筛选分组成员</tspan></text><path d="M 293 90.3 Q 487.88 86.89999999999999 667 90.3
+       Q 678.7 90.3 677 98.6
+       Q 678.7 172.2 675.3 230.6
+       Q 675.3 242.29999999999998 667 240.6
+       Q 468.17999999999995 242.29999999999998 293 238.9
+       Q 281.3 238.9 283 230.6
+       Q 284.7 155.48 281.3 98.6
+       Q 281.3 86.89999999999999 293 90.3 Z" fill="#ffffff" stroke="#718396" stroke-width="1.6"/>
+       <path d="M 293 87.3 Q 487.88 89.89999999999999 667 87.3
+       Q 675.7 87.3 677 98.6
+       Q 675.7 172.2 678.3 230.6
+       Q 678.3 239.29999999999998 667 240.6
+       Q 468.17999999999995 239.29999999999998 293 241.9
+       Q 284.3 241.9 283 230.6
+       Q 281.7 155.48 284.3 98.6
+       Q 284.3 89.89999999999999 293 87.3 Z" fill="none" stroke="#718396" stroke-width=".9" opacity=".48"/><text data-wrap-width="195" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="22" font-weight="600"><tspan x="300" y="122.6">全模型分组</tspan></text><text data-wrap-width="120" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="end"><tspan x="660" y="121.6">layer_names</tspan></text><path d="M 308 142.29999999999998 Q 487.28 138.9 652 142.29999999999998
+       Q 663.7 142.29999999999998 662 150.6
+       Q 663.7 160.4 660.3 166.6
+       Q 660.3 178.29999999999998 652 176.6
+       Q 469.08 178.29999999999998 308 174.9
+       Q 296.3 174.9 298 166.6
+       Q 299.7 156.44 296.3 150.6
+       Q 296.3 138.9 308 142.29999999999998 Z" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.6"/>
+       <path d="M 308 139.29999999999998 Q 487.28 141.9 652 139.29999999999998
+       Q 660.7 139.29999999999998 662 150.6
+       Q 660.7 160.4 663.3 166.6
+       Q 663.3 175.29999999999998 652 176.6
+       Q 469.08 175.29999999999998 308 177.9
+       Q 299.3 177.9 298 166.6
+       Q 296.7 156.44 299.3 150.6
+       Q 299.3 141.9 308 139.29999999999998 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="87" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="309" y="163.6">第 0 组</tspan></text><text data-wrap-width="245" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="409" y="164.6">[layer1, layer2]</tspan></text><path d="M 308 185.29999999999998 Q 487.28 181.9 652 185.29999999999998
+       Q 663.7 185.29999999999998 662 193.6
+       Q 663.7 203.4 660.3 209.6
+       Q 660.3 221.29999999999998 652 219.6
+       Q 469.08 221.29999999999998 308 217.9
+       Q 296.3 217.9 298 209.6
+       Q 299.7 199.44 296.3 193.6
+       Q 296.3 181.9 308 185.29999999999998 Z" fill="#eef7f4" stroke="#287d70" stroke-width="1.6"/>
+       <path d="M 308 182.29999999999998 Q 487.28 184.9 652 182.29999999999998
+       Q 660.7 182.29999999999998 662 193.6
+       Q 660.7 203.4 663.3 209.6
+       Q 663.3 218.29999999999998 652 219.6
+       Q 469.08 218.29999999999998 308 220.9
+       Q 299.3 220.9 298 209.6
+       Q 296.7 199.44 299.3 193.6
+       Q 299.3 184.9 308 182.29999999999998 Z" fill="none" stroke="#287d70" stroke-width=".9" opacity=".48"/><text data-wrap-width="87" fill="#287d70" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="309" y="206.6">第 1 组</tspan></text><text data-wrap-width="245" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="409" y="207.6">[layer3, layer4]</tspan></text><defs><marker id="a2125" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M480 242.6 Q477 267.1 480 291.6" stroke="#718396" fill="none" stroke-width="1.5"/><text data-wrap-width="232" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="497" y="271.6">按 worker_spec 筛选</tspan></text><defs><marker id="a2127" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M480 291.6 Q354.5 288.6 229 291.6" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a2128" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M229 291.6 Q226.3 305.1 229 318.6" stroke="#718396" fill="none" stroke-width="1.5" marker-end="url(#a2128)"/><path d="M 42 325.3 Q 236.88 321.90000000000003 416 325.3
+       Q 427.7 325.3 426 333.6
+       Q 427.7 407.20000000000005 424.3 465.6
+       Q 424.3 477.3 416 475.6
+       Q 217.17999999999998 477.3 42 473.90000000000003
+       Q 30.3 473.90000000000003 32 465.6
+       Q 33.7 390.48 30.3 333.6
+       Q 30.3 321.90000000000003 42 325.3 Z" fill="#ffffff" stroke="#718396" stroke-width="1.6"/>
+       <path d="M 42 322.3 Q 236.88 324.90000000000003 416 322.3
+       Q 424.7 322.3 426 333.6
+       Q 424.7 407.20000000000005 427.3 465.6
+       Q 427.3 474.3 416 475.6
+       Q 217.17999999999998 474.3 42 476.90000000000003
+       Q 33.3 476.90000000000003 32 465.6
+       Q 30.7 390.48 33.3 333.6
+       Q 33.3 324.90000000000003 42 322.3 Z" fill="none" stroke="#718396" stroke-width=".9" opacity=".48"/><text data-wrap-width="195" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="22" font-weight="600"><tspan x="49" y="357.6">Worker 0</tspan></text><text data-wrap-width="120" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="end"><tspan x="409" y="356.6">layer_names</tspan></text><path d="M 57 377.3 Q 236.28 373.90000000000003 401 377.3
+       Q 412.7 377.3 411 385.6
+       Q 412.7 395.40000000000003 409.3 401.6
+       Q 409.3 413.3 401 411.6
+       Q 218.07999999999998 413.3 57 409.90000000000003
+       Q 45.3 409.90000000000003 47 401.6
+       Q 48.7 391.44 45.3 385.6
+       Q 45.3 373.90000000000003 57 377.3 Z" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.6"/>
+       <path d="M 57 374.3 Q 236.28 376.90000000000003 401 374.3
+       Q 409.7 374.3 411 385.6
+       Q 409.7 395.40000000000003 412.3 401.6
+       Q 412.3 410.3 401 411.6
+       Q 218.07999999999998 410.3 57 412.90000000000003
+       Q 48.3 412.90000000000003 47 401.6
+       Q 45.7 391.44 48.3 385.6
+       Q 48.3 376.90000000000003 57 374.3 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="87" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="58" y="398.6">第 0 组</tspan></text><text data-wrap-width="245" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="158" y="399.6">[layer1, layer2]</tspan></text><path d="M 57 420.3 Q 236.28 416.90000000000003 401 420.3
+       Q 412.7 420.3 411 428.6
+       Q 412.7 438.40000000000003 409.3 444.6
+       Q 409.3 456.3 401 454.6
+       Q 218.07999999999998 456.3 57 452.90000000000003
+       Q 45.3 452.90000000000003 47 444.6
+       Q 48.7 434.44 45.3 428.6
+       Q 45.3 416.90000000000003 57 420.3 Z" fill="#ffffff" stroke="#287d70" stroke-width="1.6"/>
+       <path d="M 57 417.3 Q 236.28 419.90000000000003 401 417.3
+       Q 409.7 417.3 411 428.6
+       Q 409.7 438.40000000000003 412.3 444.6
+       Q 412.3 453.3 401 454.6
+       Q 218.07999999999998 453.3 57 455.90000000000003
+       Q 48.3 455.90000000000003 47 444.6
+       Q 45.7 434.44 48.3 428.6
+       Q 48.3 419.90000000000003 57 417.3 Z" fill="none" stroke="#287d70" stroke-width=".9" opacity=".48"/><text data-wrap-width="87" fill="#287d70" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="58" y="441.6">第 1 组</tspan></text><text data-wrap-width="245" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="158" y="442.6">[]</tspan></text><defs><marker id="a2138" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M480 291.6 Q605.5 294.6 731 291.6" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a2139" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M731 291.6 Q728.3 305.1 731 318.6" stroke="#718396" fill="none" stroke-width="1.5" marker-end="url(#a2139)"/><path d="M 544 325.3 Q 738.88 321.90000000000003 918 325.3
+       Q 929.7 325.3 928 333.6
+       Q 929.7 407.20000000000005 926.3 465.6
+       Q 926.3 477.3 918 475.6
+       Q 719.18 477.3 544 473.90000000000003
+       Q 532.3 473.90000000000003 534 465.6
+       Q 535.7 390.48 532.3 333.6
+       Q 532.3 321.90000000000003 544 325.3 Z" fill="#ffffff" stroke="#718396" stroke-width="1.6"/>
+       <path d="M 544 322.3 Q 738.88 324.90000000000003 918 322.3
+       Q 926.7 322.3 928 333.6
+       Q 926.7 407.20000000000005 929.3 465.6
+       Q 929.3 474.3 918 475.6
+       Q 719.18 474.3 544 476.90000000000003
+       Q 535.3 476.90000000000003 534 465.6
+       Q 532.7 390.48 535.3 333.6
+       Q 535.3 324.90000000000003 544 322.3 Z" fill="none" stroke="#718396" stroke-width=".9" opacity=".48"/><text data-wrap-width="195" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="22" font-weight="600"><tspan x="551" y="357.6">Worker 1</tspan></text><text data-wrap-width="120" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="end"><tspan x="911" y="356.6">layer_names</tspan></text><path d="M 559 377.3 Q 738.28 373.90000000000003 903 377.3
+       Q 914.7 377.3 913 385.6
+       Q 914.7 395.40000000000003 911.3 401.6
+       Q 911.3 413.3 903 411.6
+       Q 720.0799999999999 413.3 559 409.90000000000003
+       Q 547.3 409.90000000000003 549 401.6
+       Q 550.7 391.44 547.3 385.6
+       Q 547.3 373.90000000000003 559 377.3 Z" fill="#ffffff" stroke="#346b9b" stroke-width="1.6"/>
+       <path d="M 559 374.3 Q 738.28 376.90000000000003 903 374.3
+       Q 911.7 374.3 913 385.6
+       Q 911.7 395.40000000000003 914.3 401.6
+       Q 914.3 410.3 903 411.6
+       Q 720.0799999999999 410.3 559 412.90000000000003
+       Q 550.3 412.90000000000003 549 401.6
+       Q 547.7 391.44 550.3 385.6
+       Q 550.3 376.90000000000003 559 374.3 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="87" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="560" y="398.6">第 0 组</tspan></text><text data-wrap-width="245" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="660" y="399.6">[]</tspan></text><path d="M 559 420.3 Q 738.28 416.90000000000003 903 420.3
+       Q 914.7 420.3 913 428.6
+       Q 914.7 438.40000000000003 911.3 444.6
+       Q 911.3 456.3 903 454.6
+       Q 720.0799999999999 456.3 559 452.90000000000003
+       Q 547.3 452.90000000000003 549 444.6
+       Q 550.7 434.44 547.3 428.6
+       Q 547.3 416.90000000000003 559 420.3 Z" fill="#eef7f4" stroke="#287d70" stroke-width="1.6"/>
+       <path d="M 559 417.3 Q 738.28 419.90000000000003 903 417.3
+       Q 911.7 417.3 913 428.6
+       Q 911.7 438.40000000000003 914.3 444.6
+       Q 914.3 453.3 903 454.6
+       Q 720.0799999999999 453.3 559 455.90000000000003
+       Q 550.3 455.90000000000003 549 444.6
+       Q 547.7 434.44 550.3 428.6
+       Q 550.3 419.90000000000003 559 417.3 Z" fill="none" stroke="#287d70" stroke-width=".9" opacity=".48"/><text data-wrap-width="87" fill="#287d70" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="560" y="441.6">第 1 组</tspan></text><text data-wrap-width="245" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400"><tspan x="660" y="442.6">[layer3, layer4]</tspan></text></svg>

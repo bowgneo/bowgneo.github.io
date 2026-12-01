@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1084" height="1275" viewBox="0 0 1084 1275" role="img"><title>45-worker-block-count-sequence</title><rect width="1084" height="1275" fill="#ffffff"/><text data-wrap-width="896" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="28" font-weight="600"><tspan x="32" y="52">EngineCore 生成各 Worker 的 KVCacheConfig</tspan></text><text data-wrap-width="896" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="32" y="92.6">_initialize_kv_caches()</tspan></text><path d="M 42 132.39999999999998 Q 123 129 197 132.39999999999998
+       Q 208.7 132.39999999999998 207 140.7
+       Q 208.7 202.255 205.3 250.79999999999995
+       Q 205.3 262.49999999999994 197 260.79999999999995
+       Q 114.25 262.49999999999994 42 259.09999999999997
+       Q 30.3 259.09999999999997 32 250.79999999999995
+       Q 33.7 187.944 30.3 140.7
+       Q 30.3 129 42 132.39999999999998 Z" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.6"/>
+       <path d="M 42 129.39999999999998 Q 123 132 197 129.39999999999998
+       Q 205.7 129.39999999999998 207 140.7
+       Q 205.7 202.255 208.3 250.79999999999995
+       Q 208.3 259.49999999999994 197 260.79999999999995
+       Q 114.25 259.49999999999994 42 262.09999999999997
+       Q 33.3 262.09999999999997 32 250.79999999999995
+       Q 30.7 187.944 33.3 140.7
+       Q 33.3 132 42 129.39999999999998 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="139" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="50" y="168.7">EngineCore</tspan></text><text data-wrap-width="139" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="50" y="205.7">启动入口</tspan></text><path d="M 271 132.39999999999998 Q 378 129 476 132.39999999999998
+       Q 487.7 132.39999999999998 486 140.7
+       Q 487.7 202.255 484.3 250.79999999999995
+       Q 484.3 262.49999999999994 476 260.79999999999995
+       Q 366.75 262.49999999999994 271 259.09999999999997
+       Q 259.3 259.09999999999997 261 250.79999999999995
+       Q 262.7 187.944 259.3 140.7
+       Q 259.3 129 271 132.39999999999998 Z" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.6"/>
+       <path d="M 271 129.39999999999998 Q 378 132 476 129.39999999999998
+       Q 484.7 129.39999999999998 486 140.7
+       Q 484.7 202.255 487.3 250.79999999999995
+       Q 487.3 259.49999999999994 476 260.79999999999995
+       Q 366.75 259.49999999999994 271 262.09999999999997
+       Q 262.3 262.09999999999997 261 250.79999999999995
+       Q 259.7 187.944 262.3 140.7
+       Q 262.3 132 271 129.39999999999998 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="189" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="279" y="168.7">kv_cache</tspan><tspan x="279" y="197.7">_planning</tspan></text><text data-wrap-width="189" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="279" y="234.7">EngineCore 进程</tspan></text><path d="M 696 132.39999999999998 Q 875.8 129 1041 132.39999999999998
+       Q 1052.7 132.39999999999998 1051 140.7
+       Q 1052.7 202.255 1049.3 250.79999999999995
+       Q 1049.3 262.49999999999994 1041 260.79999999999995
+       Q 857.55 262.49999999999994 696 259.09999999999997
+       Q 684.3 259.09999999999997 686 250.79999999999995
+       Q 687.7 187.944 684.3 140.7
+       Q 684.3 129 696 132.39999999999998 Z" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.6"/>
+       <path d="M 696 129.39999999999998 Q 875.8 132 1041 129.39999999999998
+       Q 1049.7 129.39999999999998 1051 140.7
+       Q 1049.7 202.255 1052.3 250.79999999999995
+       Q 1052.3 259.49999999999994 1041 260.79999999999995
+       Q 857.55 259.49999999999994 696 262.09999999999997
+       Q 687.3 262.09999999999997 686 250.79999999999995
+       Q 684.7 187.944 687.3 140.7
+       Q 687.3 132 696 129.39999999999998 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="329" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="704" y="168.7">AscendKVCacheConfigBuilder</tspan></text><text data-wrap-width="329" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="704" y="205.7">平台 builder</tspan></text><defs><marker id="a1992" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M119.5 260.79999999999995 Q116.5 744.4499999999999 119.5 1228.1" stroke="#718396" fill="none" stroke-width="1.5" stroke-dasharray="5 5"/><defs><marker id="a1993" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M373.5 260.79999999999995 Q370.5 744.4499999999999 373.5 1228.1" stroke="#718396" fill="none" stroke-width="1.5" stroke-dasharray="5 5"/><defs><marker id="a1994" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M868.5 260.79999999999995 Q865.5 744.4499999999999 868.5 1228.1" stroke="#718396" fill="none" stroke-width="1.5" stroke-dasharray="5 5"/><rect x="113.5" y="290.79999999999995" width="12" height="951.3" rx="1" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.5"/><rect x="367.5" y="328.9" width="12" height="893.1999999999999" rx="1" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.5"/><text data-wrap-width="242" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="246.5" y="308.79999999999995">get_kv_cache_configs()</tspan></text><defs><marker id="a1959" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#346b9b"/></marker></defs><path d="M125.5 328.9 Q246.5 331.9 367.5 328.9" stroke="#346b9b" fill="none" stroke-width="1.5" marker-end="url(#a1959)"/><rect x="373.5" y="348.9" width="12" height="103.10000000000002" rx="1" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.5"/><text data-wrap-width="447" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="401.5" y="368.9">_project_kv_cache_groups_to_worker()</tspan></text><text data-wrap-width="455" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="393.5" y="419.9">按 Worker 筛选各组成员</tspan></text><text data-wrap-width="483" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="22" font-weight="600"><tspan x="393.5" y="502">逐个 Worker 生成配置</tspan></text><rect x="373.5" y="526" width="12" height="169.20000000000005" rx="1" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.5"/><text data-wrap-width="447" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="401.5" y="546">_pool_bytes_per_block_from_builder()</tspan></text><rect x="862.5" y="617.1" width="12" height="58.10000000000002" rx="1" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.5"/><text data-wrap-width="483" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="621" y="597">_get_pool_bytes_per_block()</tspan></text><defs><marker id="a1966" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#346b9b"/></marker></defs><path d="M385.5 617.1 Q624 620.1 862.5 617.1" stroke="#346b9b" fill="none" stroke-width="1.5" marker-end="url(#a1966)"/><text data-wrap-width="483" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="621" y="655.1">bytes_per_block</tspan></text><defs><marker id="a1968" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#346b9b"/></marker></defs><path d="M862.5 675.2 Q624 672.2 385.5 675.2" stroke="#346b9b" fill="none" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#a1968)"/><text data-wrap-width="455" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="393.5" y="713.2">num_blocks = 可用字节数 // bytes_per_block</tspan></text><rect x="862.5" y="815.5" width="12" height="58.10000000000002" rx="1" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.5"/><text data-wrap-width="483" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="621" y="763.3000000000001">get_kv_cache_config_from_groups()</tspan></text><text data-wrap-width="483" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="621" y="795.4000000000001">num_blocks</tspan></text><defs><marker id="a1974" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#346b9b"/></marker></defs><path d="M379.5 815.5 Q621 818.5 862.5 815.5" stroke="#346b9b" fill="none" stroke-width="1.5" marker-end="url(#a1974)"/><text data-wrap-width="483" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="621" y="853.5">KVCacheConfig</tspan></text><defs><marker id="a1976" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#346b9b"/></marker></defs><path d="M862.5 873.6 Q621 870.6 379.5 873.6" stroke="#346b9b" fill="none" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#a1976)"/><path d="M 355.5 469.7 Q 632.02 466.3 886.5 469.7
+       Q 898.2 469.7 896.5 478
+       Q 898.2 699.88 894.8 879.6
+       Q 894.8 891.3000000000001 886.5 889.6
+       Q 604.47 891.3000000000001 355.5 887.9
+       Q 343.8 887.9 345.5 879.6
+       Q 347.2 653.504 343.8 478
+       Q 343.8 466.3 355.5 469.7 Z" fill="none" stroke="#346b9b" stroke-width="1.6"/>
+       <path d="M 355.5 466.7 Q 632.02 469.3 886.5 466.7
+       Q 895.2 466.7 896.5 478
+       Q 895.2 699.88 897.8 879.6
+       Q 897.8 888.3000000000001 886.5 889.6
+       Q 604.47 888.3000000000001 355.5 890.9
+       Q 346.8 890.9 345.5 879.6
+       Q 344.2 653.504 346.8 478
+       Q 346.8 469.3 355.5 466.7 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="483" fill="#287d70" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="22" font-weight="600"><tspan x="393.5" y="940.6">统一 block 数</tspan></text><text data-wrap-width="455" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="393.5" y="982.6">min_num_blocks 取各配置中的最小值</tspan></text><rect x="862.5" y="1084.9" width="12" height="58.09999999999991" rx="1" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.5"/><text data-wrap-width="483" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="621" y="1032.7">get_kv_cache_config_from_groups()</tspan></text><text data-wrap-width="483" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="621" y="1064.8">min_num_blocks · 只重算容量较大的配置</tspan></text><defs><marker id="a1983" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#346b9b"/></marker></defs><path d="M379.5 1084.9 Q621 1087.9 862.5 1084.9" stroke="#346b9b" fill="none" stroke-width="1.5" marker-end="url(#a1983)"/><text data-wrap-width="483" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="621" y="1122.9">KVCacheConfig</tspan></text><defs><marker id="a1985" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#346b9b"/></marker></defs><path d="M862.5 1143 Q621 1140 379.5 1143" stroke="#346b9b" fill="none" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#a1985)"/><path d="M 355.5 908.3000000000001 Q 632.02 904.9 886.5 908.3000000000001
+       Q 898.2 908.3000000000001 896.5 916.6
+       Q 898.2 1045.42 894.8 1149
+       Q 894.8 1160.7 886.5 1159
+       Q 604.47 1160.7 355.5 1157.3
+       Q 343.8 1157.3 345.5 1149
+       Q 347.2 1017.6560000000001 343.8 916.6
+       Q 343.8 904.9 355.5 908.3000000000001 Z" fill="none" stroke="#287d70" stroke-width="1.6"/>
+       <path d="M 355.5 905.3000000000001 Q 632.02 907.9 886.5 905.3000000000001
+       Q 895.2 905.3000000000001 896.5 916.6
+       Q 895.2 1045.42 897.8 1149
+       Q 897.8 1157.7 886.5 1159
+       Q 604.47 1157.7 355.5 1160.3
+       Q 346.8 1160.3 345.5 1149
+       Q 344.2 1017.6560000000001 346.8 916.6
+       Q 346.8 907.9 355.5 905.3000000000001 Z" fill="none" stroke="#287d70" stroke-width=".9" opacity=".48"/><text data-wrap-width="242" fill="#346b9b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400" text-anchor="middle"><tspan x="246.5" y="1202">list[KVCacheConfig]</tspan></text><defs><marker id="a1989" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#346b9b"/></marker></defs><path d="M367.5 1222.1 Q246.5 1219.1 125.5 1222.1" stroke="#346b9b" fill="none" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#a1989)"/></svg>

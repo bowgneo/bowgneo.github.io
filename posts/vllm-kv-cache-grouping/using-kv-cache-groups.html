@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="看 EngineCore 怎样为各 Worker 生成配置、Scheduler 怎样按组分配 block ID，以及 Worker 怎样更新 block table。">
+  <title>KVCacheConfig 的生成与使用 · vLLM KV cache 分组机制</title>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-kv-cache-grouping/using-kv-cache-groups.html">
+  <link rel="stylesheet" href="assets/article.css?v=1f3442dd25">
+  <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
+  <script src="../../assets/theme.js?v=appearance-switch"></script>
+  <script src="/assets/pageviews.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="https://bowgneo.github.io/">grant</a><a href="index.html">系列目录</a></nav></header>
+  <main class="article" id="main"><article><h1>KVCacheConfig 的生成与使用</h1><aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol><li><a href="#section-1">按 Worker 筛选分组成员</a></li><li><a href="#worker-cache-config">确定 block 数量并生成 <code>KVCacheConfig</code></a></li><li><a href="#worker-cache-init">Worker 按配置初始化 KV cache</a></li><li><a href="#section-2">请求执行时序</a></li><li><a href="#scheduled-block-ids">EngineCore 下发各 KV cache group 的 block ID</a></li><li><a href="#request-block-table">Worker 按照 group id 更新 block table</a></li></ol></nav></details></aside><p class="version-note">vLLM releases/v0.33.0 · vLLM-Ascend releases/v0.33.0rc · Model Runner V2</p>
+<p>EngineCore 拿到全模型的分组后，把缓存布局下发给各 Worker，再收集各 Worker 可用于 KV cache 的内存。<code>get_kv_cache_configs()</code> 根据分组、各 Worker 的 spec 和可用内存，为每个 Worker 生成一份 <code>KVCacheConfig</code>。<a href="kv-cache-grouping-rules.html#kv-cache-structures">分组与配置的数据结构</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L292-L316">下发布局与测量可用内存</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L321-L323">生成 Worker 配置</a></p>
+<figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="EngineCore 下发缓存布局，测量各 Worker 的可用内存，再生成各 Worker 的配置" tabindex="0"><a href="assets/49-worker-memory-and-config.svg?v=7d7c9f4401" target="_blank" aria-label="放大查看 EngineCore 下发缓存布局，测量各 Worker 的可用内存，再生成各 Worker 的配置"><img src="assets/49-worker-memory-and-config.svg?v=7d7c9f4401" alt="EngineCore 下发缓存布局，测量各 Worker 的可用内存，再生成各 Worker 的配置" loading="lazy"></a></div><figcaption>EngineCore 下发缓存布局，测量各 Worker 的可用内存，再生成各 Worker 的配置 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/49-worker-memory-and-config.svg?v=7d7c9f4401" target="_blank">放大</a> · <a href="assets/49-worker-memory-and-config.excalidraw" download>Excalidraw</a></figcaption></figure>
+<h2 id="section-1">按 Worker 筛选分组成员</h2>
+<p><code>get_kv_cache_configs()</code> 按各 Worker 的 <code>worker_spec</code> 筛选每组的成员，只保留本 rank 的 cache entry。本地没有成员的组仍保留原组号，<code>layer_names</code> 为 <code>[]</code>。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1505-L1508">按 Worker 筛选</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/tests/v1/core/test_kv_cache_planning.py#L455-L472">两个 Worker 的分组结果</a></p>
+<figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="两个 Worker 的本地分组，空组保留原来的位置" tabindex="0"><a href="assets/46-local-group-pages.svg?v=7360416e23" target="_blank" aria-label="放大查看 两个 Worker 的本地分组，空组保留原来的位置"><img src="assets/46-local-group-pages.svg?v=7360416e23" alt="两个 Worker 的本地分组，空组保留原来的位置" loading="lazy"></a></div><figcaption>两个 Worker 的本地分组，空组保留原来的位置 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/46-local-group-pages.svg?v=7360416e23" target="_blank">放大</a> · <a href="assets/46-local-group-pages.excalidraw" download>Excalidraw</a></figcaption></figure>
+<pre><code class="language-python">def _project_kv_cache_groups_to_worker(
+    global_kv_cache_groups: list[KVCacheGroupSpec],
+    worker_spec: dict[str, KVCacheSpec],
+) -&gt; list[KVCacheGroupSpec]:
+    # ...
+    projected_groups: list[KVCacheGroupSpec] = []
+    for group in global_kv_cache_groups:
+        worker_layer_names = [
+            layer_name for layer_name in group.layer_names if layer_name in worker_spec
+        ]
+        if len(worker_layer_names) == len(group.layer_names):
+            projected_groups.append(group)
+            continue
+        group_spec = group.kv_cache_spec
+        if worker_layer_names and isinstance(group_spec, UniformTypeKVCacheSpecs):
+            group_spec = UniformTypeKVCacheSpecs(
+                block_size=group_spec.block_size,
+                kv_cache_specs={
+                    layer_name: group_spec.kv_cache_specs[layer_name]
+                    for layer_name in worker_layer_names
+                },
+            )
+        projected_groups.append(
+            KVCacheGroupSpec(
+                worker_layer_names,
+                group_spec,
+                # ...
+            )
+        )
+    return projected_groups
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1413-L1416">函数签名</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1431-L1451">选出本地成员并确定组的 spec</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1456-L1458">返回本地分组</a></p>
+<h2 id="worker-cache-config">确定 block 数量并生成 <code>KVCacheConfig</code></h2>
+<p>vLLM-Ascend 的 builder 可以根据当前 Worker 的布局计算 <code>bytes_per_block</code>，即一个 block ID 对应的 KV cache 字节数。用该 Worker 可用于 KV cache 的字节数整除这个值，得到它的 <code>num_blocks</code>。<a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L154-L192">vLLM-Ascend 计算每个 ID 的字节数</a></p>
+<p>Scheduler 分配的 block ID 必须在各 Worker 上都有效，因此最终取各份配置中最小的 <code>num_blocks</code>。例如，两个 Worker 分别能放 10 和 20 个 block，builder 先按各自的容量生成配置。第一份已经是 10，可以直接用。第二份按 10 个 block 重新计算 tensor 的大小和布局。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/tests/v1/core/test_kv_cache_planning.py#L282-L308">两个 Worker 的容量与最终配置</a></p>
+<figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="EngineCore 计算各 Worker 的 block 数并生成配置" tabindex="0"><a href="assets/45-worker-block-count-sequence.svg?v=2e1faca6e4" target="_blank" aria-label="放大查看 EngineCore 计算各 Worker 的 block 数并生成配置"><img src="assets/45-worker-block-count-sequence.svg?v=2e1faca6e4" alt="EngineCore 计算各 Worker 的 block 数并生成配置" loading="lazy"></a></div><figcaption>EngineCore 计算各 Worker 的 block 数并生成配置 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/45-worker-block-count-sequence.svg?v=2e1faca6e4" target="_blank">放大</a> · <a href="assets/45-worker-block-count-sequence.excalidraw" download>Excalidraw</a></figcaption></figure>
+<pre><code class="language-python">def get_kv_cache_configs(
+    vllm_config: VllmConfig,
+    kv_cache_specs: list[dict[str, KVCacheSpec]],
+    available_memory: list[int],
+    global_kv_cache_groups: list[KVCacheGroupSpec],
+) -&gt; list[KVCacheConfig]:
+    # ...
+    for projected_groups, kv_cache_spec_one_worker, available_memory_one_worker in zip(
+        projected_groups_per_worker, kv_cache_specs, available_memory
+    ):
+        # ...
+        # 本 rank 每增加一个 block ID 需要多少字节
+        bytes_per_block = _pool_bytes_per_block_from_builder(
+            builder, vllm_config, projected_groups
+        )
+        # 用本 rank 的可用内存算出能容纳的 ID 数
+        num_blocks = (
+            available_memory_one_worker // bytes_per_block if projected_groups else 1
+        )
+        kv_cache_configs.append(
+            builder.get_kv_cache_config_from_groups(
+                vllm_config, projected_groups, num_blocks
+            )
+        )
+    # ...
+    # 各 rank 共用同一套 block ID
+    min_num_blocks = min(
+        kv_cache_config.num_blocks for kv_cache_config in kv_cache_configs
+    )
+    for i, kv_cache_config in enumerate(kv_cache_configs):
+        if kv_cache_config.num_blocks == min_num_blocks:
+            continue
+        # ...
+        # 容量较大的 rank 按最小值重新生成布局
+        kv_cache_configs[i] = builder.get_kv_cache_config_from_groups(
+            vllm_config,
+            kv_cache_config.kv_cache_groups,
+            min_num_blocks,
+        )
+    # ...
+    return kv_cache_configs
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1461-L1466">函数签名</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1562-L1564">遍历各 rank</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1568-L1578">计算容量并生成配置</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1583-L1588">取最小容量</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1591-L1595">按共同容量生成布局</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L1604-L1604">返回配置</a></p>
+<h3>一个 block ID 的内存开销</h3>
+<pre><code class="language-python">def _pool_bytes_per_block_from_builder(
+    builder: KVCacheConfigBuilder,
+    vllm_config: VllmConfig,
+    kv_cache_groups: list[KVCacheGroupSpec],
+) -&gt; int:
+    # ...
+    pool_bytes = builder._get_pool_bytes_per_block(vllm_config, kv_cache_groups)
+    if pool_bytes is not None:
+        return pool_bytes
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L265-L269">函数签名</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_planning.py#L283-L285">读取 builder 的结果</a></p>
+<h2 id="worker-cache-init">Worker 按配置初始化 KV cache</h2>
+<p><code>EngineCore</code> 通过 Executor 下发各 rank 的 <code>KVCacheConfig</code>。每个 <code>NPUWorker</code> 收到自己的配置后，调用 <code>NPUModelRunner.initialize_kv_cache()</code> 初始化本地缓存。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L370-L372">EngineCore 下发配置</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/executor/abstract.py#L129-L132">Executor 调用 Worker</a></p>
+<figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="vLLM-Ascend Model Runner V2 初始化 KV cache 并将缓存绑定到各层" tabindex="0"><a href="assets/27-kv-cache-config.svg?v=5498c48fd9" target="_blank" aria-label="放大查看 vLLM-Ascend Model Runner V2 初始化 KV cache 并将缓存绑定到各层"><img src="assets/27-kv-cache-config.svg?v=5498c48fd9" alt="vLLM-Ascend Model Runner V2 初始化 KV cache 并将缓存绑定到各层" loading="lazy"></a></div><figcaption>vLLM-Ascend Model Runner V2 初始化 KV cache 并将缓存绑定到各层 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/27-kv-cache-config.svg?v=5498c48fd9" target="_blank">放大</a> · <a href="assets/27-kv-cache-config.excalidraw" download>Excalidraw</a></figcaption></figure>
+<pre><code class="language-python">    def initialize_from_config(self, kv_cache_config: KVCacheConfig) -&gt; None:
+        # ...
+        self.model_runner.initialize_kv_cache(
+            kv_cache_config,
+            kv_cache_allocation_context=self._maybe_get_memory_pool_context(tag=&quot;kv_cache&quot;),
+        )
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/worker/worker.py#L1355-L1355">Worker 入口</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/worker/worker.py#L1393-L1396">调用 NPUModelRunner</a></p>
+<p><code>NPUModelRunner</code> 通过 <code>super().initialize_kv_cache()</code> 执行已被 vLLM-Ascend 替换的父类方法 <code>GPUModelRunner.initialize_kv_cache()</code>。<a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/worker/v2/model_runner.py#L464-L467">调用父类方法</a></p>
+<pre><code class="language-python"># patch_model_runner.py
+from contextlib import AbstractContextManager
+
+from vllm.v1.kv_cache_interface import KVCacheConfig
+from vllm.v1.worker.gpu import model_runner as upstream
+# ...
+
+def initialize_kv_cache(
+    self,
+    kv_cache_config: KVCacheConfig,
+    is_profiling: bool = False,
+    kv_cache_allocation_context: AbstractContextManager | None = None,
+) -&gt; None:
+    # ...
+    with self.jit_warmup_registry.activate():
+        kv_caches_dict = upstream.init_kv_cache(
+            self.compilation_config.static_forward_context,
+            self.kv_cache_config,
+            self.device,
+            self.kernel_block_sizes,
+            self.vllm_config,
+            kv_cache_allocation_context=kv_cache_allocation_context,
+            block_tables=self.block_tables,
+        )
+    # ...
+
+upstream.GPUModelRunner.initialize_kv_cache = initialize_kv_cache
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/patch/worker/patch_model_runner.py#L4-L7">导入</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/patch/worker/patch_model_runner.py#L27-L32">vLLM-Ascend 的函数签名</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/patch/worker/patch_model_runner.py#L196-L205">调用上游 init_kv_cache</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/patch/worker/patch_model_runner.py#L247-L247">替换父类方法</a></p>
+<h3>将 KV cache tensor 绑定到 attention 层</h3>
+<p><code>init_kv_cache()</code> 通过 vLLM-Ascend 覆写的两个函数分配 KV cache，并按层名将 tensor 绑定到 attention 层。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/attn_utils.py#L420-L443">分配与绑定</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/patch/worker/patch_bind_kv_cache.py#L80-L85">按层名绑定</a></p>
+<pre><code class="language-python"># attn_utils.py
+def init_kv_cache(
+    forward_context: dict[str, Any],
+    kv_cache_config: KVCacheConfig,
+    device: torch.device,
+    kernel_block_sizes: list[int],
+    vllm_config: VllmConfig,
+    kv_cache_allocation_context: AbstractContextManager | None = None,
+    *,
+    block_tables: &quot;BlockTables | None&quot; = None,
+    attn_groups: Iterable[AttentionGroup] = (),
+) -&gt; dict[str, Any]:
+    # ...
+    kv_caches = allocate_kv_cache(
+        kv_cache_config,
+        device,
+        vllm_config.cache_config.get_resolved_kv_cache_layout(),
+        kernel_block_sizes,
+    )
+    # ...
+    bind_kv_cache_to_layers(
+        bindable_caches,
+        forward_context,
+        num_attn_module,
+        kv_cache_groups=kv_cache_config.kv_cache_groups,
+    )
+    return kv_caches
+
+# ...
+
+# patch_attn_utils.py
+vllm.v1.worker.gpu.attn_utils.allocate_kv_cache = allocate_kv_cache_main
+# ...
+vllm.v1.worker.gpu.attn_utils.bind_kv_cache_to_layers = bind_kv_cache_to_layers
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/attn_utils.py#L397-L407">函数签名</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/attn_utils.py#L421-L426">分配缓存</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/attn_utils.py#L438-L444">按层绑定缓存</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/patch/worker/patch_attn_utils.py#L92-L92">替换分配函数</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/patch/worker/patch_attn_utils.py#L101-L101">替换绑定函数</a></p>
+<h2 id="section-2">请求执行时序</h2>
+<p><code>NPUWorker</code> 把调度结果交给 <code>NPUModelRunner.execute_model()</code>，由它调用父类 <code>GPUModelRunner.execute_model()</code>。<a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/worker/worker.py#L1048-L1052">Worker 调用 NPUModelRunner</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/worker/v2/model_runner.py#L770-L779">调用父类方法</a></p>
+<figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="从 Scheduler 分配 block ID 到 Worker 执行模型前向" tabindex="0"><a href="assets/47-scheduled-block-access.svg?v=62dd3f928c" target="_blank" aria-label="放大查看 从 Scheduler 分配 block ID 到 Worker 执行模型前向"><img src="assets/47-scheduled-block-access.svg?v=62dd3f928c" alt="从 Scheduler 分配 block ID 到 Worker 执行模型前向" loading="lazy"></a></div><figcaption>从 Scheduler 分配 block ID 到 Worker 执行模型前向 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/47-scheduled-block-access.svg?v=62dd3f928c" target="_blank">放大</a> · <a href="assets/47-scheduled-block-access.excalidraw" download>Excalidraw</a></figcaption></figure>
+<pre><code class="language-python">def execute_model(
+    self,
+    scheduler_output: SchedulerOutput,
+    intermediate_tensors: IntermediateTensors | None = None,
+    dummy_run: bool = False,
+    # ...
+) -&gt; ModelRunnerOutput | IntermediateTensors | None:
+    if not dummy_run:
+        # ...
+        self.add_requests(scheduler_output)
+        self.update_requests(scheduler_output)
+        # ...
+        self.block_tables.apply_staged_writes()
+    # ...
+    if not dummy_run:
+        # ...
+        input_batch = self.prepare_inputs(
+            scheduler_output, batch_req_state, batch_desc, num_active_loras
+        )
+        block_tables, slot_mappings = self.prepare_attn(input_batch)
+    # ...
+    slot_mappings_by_layer = build_slot_mappings_by_layer(
+        slot_mappings, self.kv_cache_config
+    )
+    # ...
+    attn_metadata = self.model_state.prepare_attn(
+        input_batch,
+        batch_desc.cg_mode,
+        block_tables,
+        slot_mappings,
+        attn_groups,
+        self.kv_cache_config,
+        # ...
+    )
+    # ...
+    with set_forward_context(
+        attn_metadata,
+        self.vllm_config,
+        # ...
+        slot_mapping=slot_mappings_by_layer,
+        # ...
+    ):
+        # ...
+        model_output = self.model(**model_inputs)
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1764-L1768">GPUModelRunner.execute_model</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1774-L1775">请求处理条件</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1780-L1781">处理本轮请求</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1786-L1786">更新 block table</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1856-L1856">处理非 dummy batch</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1862-L1865">准备输入、block_tables 和 slot_mappings</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1953-L1955">按层准备 slot_mapping</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1967-L1973">准备 attn_metadata</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1978-L1978">metadata 调用结尾</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L2068-L2070">设置前向上下文</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L2077-L2077">传入各层的 slot_mapping</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L2080-L2080">进入前向上下文</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L2097-L2097">Eager 模型前向</a></p>
+<p>Eager 模式下，各 KV cache group 的 <code>block table</code> 和 <code>slot_mapping</code> 通过前向上下文传给相应的层。</p>
+<h2 id="scheduled-block-ids">EngineCore 下发各 KV cache group 的 block ID</h2>
+<p>EngineCore 从各 Worker 的配置生成 Scheduler 使用的 <code>KVCacheConfig</code>。调度侧按其中的 <code>kv_cache_groups</code> 为每个 KV cache group 创建一个 manager，各 manager 共用一个 <code>BlockPool</code>。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L334-L335">生成调度侧配置</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_coordinator.py#L161-L175">按组创建 manager</a></p>
+<p>Scheduler 为每个请求按 KV cache group 列出 block ID，EngineCore 通过 Executor 将调度结果发给 Worker。新请求随 <code>scheduled_new_reqs</code> 下发，已有请求本轮新增的 ID 随 <code>scheduled_cached_reqs</code> 下发。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/kv_cache_manager.py#L93-L107">分组后的 ID 列表</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/sched/scheduler.py#L1645-L1652">新请求的 block ID</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/core/sched/scheduler.py#L1963-L1966">已有请求的新增 ID</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/executor/multiproc_executor.py#L406-L417">Executor 下发调度结果</a></p>
+<pre><code class="language-python">def step(self) -&gt; tuple[dict[int, EngineCoreOutputs], bool]:
+    # ...
+    scheduler_output = self.scheduler.schedule(self._should_throttle_prefills())
+    future = self.model_executor.execute_model(scheduler_output, non_block=True)
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L667-L667">EngineCore.step</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L677-L678">调度与下发</a></p>
+<h2 id="request-block-table">Worker 按照 group id 更新 block table</h2>
+<p>每个 KV cache group 的 <code>block table</code> 一行对应一个请求。列号对应逻辑 block 编号，格内是物理 block ID。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/block_table.py#L125-L144">按 group id 更新 block table</a></p>
+<figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="新请求 A 在第 0 行写入 3 和 5，已有请求 B 在第 4 行追加 9。省略号表示中间的请求行和逻辑 block 列。" tabindex="0"><a href="assets/48-request-block-table-updates.svg?v=daf94ac9e1" target="_blank" aria-label="放大查看 新请求 A 在第 0 行写入 3 和 5，已有请求 B 在第 4 行追加 9。省略号表示中间的请求行和逻辑 block 列。"><img src="assets/48-request-block-table-updates.svg?v=daf94ac9e1" alt="新请求 A 在第 0 行写入 3 和 5，已有请求 B 在第 4 行追加 9。省略号表示中间的请求行和逻辑 block 列。" loading="lazy"></a></div><figcaption>新请求 A 在第 0 行写入 3 和 5，已有请求 B 在第 4 行追加 9。省略号表示中间的请求行和逻辑 block 列。 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/48-request-block-table-updates.svg?v=daf94ac9e1" target="_blank">放大</a> · <a href="assets/48-request-block-table-updates.excalidraw" download>Excalidraw</a></figcaption></figure>
+<p><code>add_requests()</code> 从新请求 A 的第 0 列登记 <code>3</code>、<code>5</code>，<code>update_requests()</code> 在已有请求 B 的 <code>7</code> 后追加 <code>9</code>。在 <code>AscendBlockTables</code> 中，<code>append_block_ids()</code> 暂存改动，<code>apply_staged_writes()</code> 批量更新 NPU 上的 <code>block table</code>。<a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/worker/v2/block_table.py#L117-L130">登记 block ID</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/block_table.py#L146-L158">批量更新 block table</a></p>
+<pre><code class="language-python">def add_requests(self, scheduler_output: SchedulerOutput) -&gt; None:
+    for new_req_data in scheduler_output.scheduled_new_reqs:
+        # ...
+        self.block_tables.append_block_ids(
+            req_index, new_req_data.block_ids, overwrite=True
+        )
+
+# ...
+
+def update_requests(self, scheduler_output: SchedulerOutput) -&gt; None:
+    # ...
+    reqs = scheduler_output.scheduled_cached_reqs
+    num_computed_tokens_np = self.req_states.num_computed_tokens_np
+    for req_id, num_computed_tokens, req_new_block_ids in zip(
+        reqs.req_ids, reqs.num_computed_tokens, reqs.new_block_ids
+    ):
+        req_index = self.req_states.req_id_to_index[req_id]
+        num_computed_tokens_np[req_index] = num_computed_tokens
+        if req_new_block_ids is not None:
+            self.block_tables.append_block_ids(
+                req_index, req_new_block_ids, overwrite=False
+            )
+</code></pre>
+<p>源码片段 <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1215-L1216">add_requests</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1251-L1253">新请求从行首写</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1270-L1270">update_requests</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/worker/gpu/model_runner.py#L1272-L1282">已有请求追加新块</a></p>
+</article><nav class="pagination" aria-label="上下篇"><a href="kv-cache-grouping-rules.html">← 上一篇<br>vLLM-Ascend 的 KV cache 分组</a><a class="next" href="index.html">返回系列目录 →</a></nav></main>
+</body>
+</html>

@@ -13,3 +13,7 @@
 2. [vLLM-Ascend 的 KV cache 分组](kv-cache-grouping-rules.md)
 
    从 KVCacheConfig 和 KVCacheSpec 的关系讲起，追踪 EngineCore 怎样汇总 spec，以及 vLLM-Ascend 怎样为模型分组。
+
+3. [KVCacheConfig 的生成与使用](using-kv-cache-groups.md)
+
+   看 EngineCore 怎样为各 Worker 生成配置、Scheduler 怎样按组分配 block ID，以及 Worker 怎样更新 `block table`。

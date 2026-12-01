@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="381" viewBox="0 0 820 381" role="img"><title>48-request-block-table-updates</title><rect width="820" height="381" fill="#ffffff"/><text data-wrap-width="756" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="28" font-weight="600"><tspan x="32" y="52">一个 KV cache group 的 block table</tspan></text><rect x="636" y="38" width="16" height="16" rx="6" fill="#eef7f4" stroke="#287d70" stroke-width="1.5"/><text data-wrap-width="126" fill="#287d70" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="662" y="48">本轮写入的 ID</tspan></text><text data-wrap-width="526" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="600" text-anchor="middle"><tspan x="525" y="104.6">列号对应逻辑 block 编号</tspan></text><path d="M 42 120.3 Q 425.12 116.89999999999999 778 120.3
+       Q 789.7 120.3 788 128.6
+       Q 789.7 223.10000000000002 786.3 298.6
+       Q 786.3 310.3 778 308.6
+       Q 387.32 310.3 42 306.90000000000003
+       Q 30.3 306.90000000000003 32 298.6
+       Q 33.7 202.2 30.3 128.6
+       Q 30.3 116.89999999999999 42 120.3 Z" fill="#ffffff" stroke="#718396" stroke-width="1.6"/>
+       <path d="M 42 117.3 Q 425.12 119.89999999999999 778 117.3
+       Q 786.7 117.3 788 128.6
+       Q 786.7 223.10000000000002 789.3 298.6
+       Q 789.3 307.3 778 308.6
+       Q 387.32 307.3 42 309.90000000000003
+       Q 33.3 309.90000000000003 32 298.6
+       Q 30.7 202.2 33.3 128.6
+       Q 33.3 119.89999999999999 42 117.3 Z" fill="none" stroke="#718396" stroke-width=".9" opacity=".48"/><defs><marker id="a2115" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M33 162.6 Q410 165.6 787 162.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><defs><marker id="a2116" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M33 218.6 Q410 221.6 787 218.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><defs><marker id="a2117" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M33 252.6 Q410 255.6 787 252.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><text data-wrap-width="202" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="50" y="144.6">请求所在行</tspan></text><text data-wrap-width="40" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="22" font-weight="400" text-anchor="middle"><tspan x="147" y="242.6">⋮</tspan></text><defs><marker id="a2120" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M262 119.6 Q259 168.6 262 217.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><defs><marker id="a2121" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M262 253.6 Q259 280.6 262 307.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><text data-wrap-width="146" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle"><tspan x="339" y="145.6">第 0 列</tspan></text><defs><marker id="a2123" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M416 119.6 Q413 168.6 416 217.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><defs><marker id="a2124" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M416 253.6 Q413 280.6 416 307.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><text data-wrap-width="146" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle"><tspan x="493" y="145.6">第 1 列</tspan></text><defs><marker id="a2126" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M570 119.6 Q567 168.6 570 217.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><defs><marker id="a2127" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M570 253.6 Q567 280.6 570 307.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><text data-wrap-width="56" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle"><tspan x="602" y="145.6">⋯</tspan></text><defs><marker id="a2129" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M634 119.6 Q631 168.6 634 217.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><defs><marker id="a2130" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#cad5de"/></marker></defs><path d="M634 253.6 Q631 280.6 634 307.6" stroke="#cad5de" fill="none" stroke-width="1.5"/><text data-wrap-width="146" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="19" font-weight="400" text-anchor="middle"><tspan x="711" y="145.6">最后一列</tspan></text><text data-wrap-width="202" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="600"><tspan x="50" y="194.6">第 0 行 · 新请求 A</tspan></text><text data-wrap-width="56" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle"><tspan x="602" y="193.6">⋯</tspan></text><path d="M 278 169.29999999999998 Q 341.84000000000003 165.9 400 169.29999999999998
+       Q 411.7 169.29999999999998 410 177.6
+       Q 411.7 192.9 408.3 203.6
+       Q 408.3 215.29999999999998 400 213.6
+       Q 334.74 215.29999999999998 278 211.9
+       Q 266.3 211.9 268 203.6
+       Q 269.7 187.84 266.3 177.6
+       Q 266.3 165.9 278 169.29999999999998 Z" fill="#eef7f4" stroke="#287d70" stroke-width="1.6"/>
+       <path d="M 278 166.29999999999998 Q 341.84000000000003 168.9 400 166.29999999999998
+       Q 408.7 166.29999999999998 410 177.6
+       Q 408.7 192.9 411.3 203.6
+       Q 411.3 212.29999999999998 400 213.6
+       Q 334.74 212.29999999999998 278 214.9
+       Q 269.3 214.9 268 203.6
+       Q 266.7 187.84 269.3 177.6
+       Q 269.3 168.9 278 166.29999999999998 Z" fill="none" stroke="#287d70" stroke-width=".9" opacity=".48"/><text data-wrap-width="138" fill="#287d70" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="24" font-weight="600" text-anchor="middle"><tspan x="339" y="196.6">3</tspan></text><path d="M 432 169.29999999999998 Q 495.84000000000003 165.9 554 169.29999999999998
+       Q 565.7 169.29999999999998 564 177.6
+       Q 565.7 192.9 562.3 203.6
+       Q 562.3 215.29999999999998 554 213.6
+       Q 488.74 215.29999999999998 432 211.9
+       Q 420.3 211.9 422 203.6
+       Q 423.7 187.84 420.3 177.6
+       Q 420.3 165.9 432 169.29999999999998 Z" fill="#eef7f4" stroke="#287d70" stroke-width="1.6"/>
+       <path d="M 432 166.29999999999998 Q 495.84000000000003 168.9 554 166.29999999999998
+       Q 562.7 166.29999999999998 564 177.6
+       Q 562.7 192.9 565.3 203.6
+       Q 565.3 212.29999999999998 554 213.6
+       Q 488.74 212.29999999999998 432 214.9
+       Q 423.3 214.9 422 203.6
+       Q 420.7 187.84 423.3 177.6
+       Q 423.3 168.9 432 166.29999999999998 Z" fill="none" stroke="#287d70" stroke-width=".9" opacity=".48"/><text data-wrap-width="138" fill="#287d70" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="24" font-weight="600" text-anchor="middle"><tspan x="493" y="196.6">5</tspan></text><text data-wrap-width="202" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="600"><tspan x="50" y="284.6">第 4 行 · 已有请求 B</tspan></text><text data-wrap-width="56" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="21" font-weight="400" text-anchor="middle"><tspan x="602" y="283.6">⋯</tspan></text><text data-wrap-width="138" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="24" font-weight="600" text-anchor="middle"><tspan x="339" y="286.6">7</tspan></text><path d="M 432 259.3 Q 495.84000000000003 255.90000000000003 554 259.3
+       Q 565.7 259.3 564 267.6
+       Q 565.7 282.90000000000003 562.3 293.6
+       Q 562.3 305.3 554 303.6
+       Q 488.74 305.3 432 301.90000000000003
+       Q 420.3 301.90000000000003 422 293.6
+       Q 423.7 277.84000000000003 420.3 267.6
+       Q 420.3 255.90000000000003 432 259.3 Z" fill="#eef7f4" stroke="#287d70" stroke-width="1.6"/>
+       <path d="M 432 256.3 Q 495.84000000000003 258.90000000000003 554 256.3
+       Q 562.7 256.3 564 267.6
+       Q 562.7 282.90000000000003 565.3 293.6
+       Q 565.3 302.3 554 303.6
+       Q 488.74 302.3 432 304.90000000000003
+       Q 423.3 304.90000000000003 422 293.6
+       Q 420.7 277.84000000000003 423.3 267.6
+       Q 423.3 258.90000000000003 432 256.3 Z" fill="none" stroke="#287d70" stroke-width=".9" opacity=".48"/><text data-wrap-width="138" fill="#287d70" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="24" font-weight="600" text-anchor="middle"><tspan x="493" y="286.6">9</tspan></text><text data-wrap-width="756" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="32" y="340.6">格内数字为物理 block ID。</tspan></text></svg>
