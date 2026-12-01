@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="看 EngineCore 怎样为各 Worker 生成配置、Scheduler 怎样按组分配 block ID，以及 Worker 怎样更新 block table。">
-  <title>分组配置与 block table 更新 · vLLM KV cache 分组机制</title>
+  <title>从 KVCacheConfig 到 block table · vLLM KV cache 分组机制</title>
   <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-kv-cache-grouping/using-kv-cache-groups.html">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/article.css?v=1f3442dd25">
@@ -15,7 +15,7 @@
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="https://bowgneo.github.io/">grant</a><a href="index.html">系列目录</a></nav></header>
-  <main class="article" id="main"><article><h1>分组配置与 block table 更新</h1><aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol><li><a href="#section-1">按 Worker 筛选分组成员</a></li><li><a href="#worker-cache-config">确定 block 数量并生成 <code>KVCacheConfig</code></a></li><li><a href="#worker-cache-init">Worker 按配置初始化 KV cache</a></li><li><a href="#section-2">请求执行时序</a></li><li><a href="#scheduled-block-ids">EngineCore 下发各 KV cache group 的 block ID</a></li><li><a href="#request-block-table">Worker 按照 group id 更新 block table</a></li></ol></nav></details></aside><p class="version-note">vLLM releases/v0.33.0 · vLLM-Ascend releases/v0.33.0rc · Model Runner V2</p>
+  <main class="article" id="main"><article><h1>从 KVCacheConfig 到 block table</h1><aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol><li><a href="#section-1">按 Worker 筛选分组成员</a></li><li><a href="#worker-cache-config">确定 block 数量并生成 <code>KVCacheConfig</code></a></li><li><a href="#worker-cache-init">Worker 按配置初始化 KV cache</a></li><li><a href="#section-2">请求执行时序</a></li><li><a href="#scheduled-block-ids">EngineCore 下发各 KV cache group 的 block ID</a></li><li><a href="#request-block-table">Worker 按照 group id 更新 block table</a></li></ol></nav></details></aside><p class="version-note">vLLM releases/v0.33.0 · vLLM-Ascend releases/v0.33.0rc · Model Runner V2</p>
 <p>EngineCore 拿到全模型的分组后，把缓存布局下发给各 Worker，再收集各 Worker 可用于 KV cache 的内存。<code>get_kv_cache_configs()</code> 根据分组、各 Worker 的 spec 和可用内存，为每个 Worker 生成一份 <code>KVCacheConfig</code>。<a href="kv-cache-grouping-rules.html#kv-cache-structures">分组与配置的数据结构</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L292-L316">下发布局与测量可用内存</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L321-L323">生成 Worker 配置</a></p>
 <figure class="grouping-figure"><div class="diagram-scroll" role="region" aria-label="EngineCore 下发缓存布局，测量各 Worker 的可用内存，再生成各 Worker 的配置" tabindex="0"><a href="assets/49-worker-memory-and-config.svg?v=7d7c9f4401" target="_blank" aria-label="放大查看 EngineCore 下发缓存布局，测量各 Worker 的可用内存，再生成各 Worker 的配置"><img src="assets/49-worker-memory-and-config.svg?v=7d7c9f4401" alt="EngineCore 下发缓存布局，测量各 Worker 的可用内存，再生成各 Worker 的配置" loading="lazy"></a></div><figcaption>EngineCore 下发缓存布局，测量各 Worker 的可用内存，再生成各 Worker 的配置 · <span class="diagram-pan">窄屏可横滑 · </span><a href="assets/49-worker-memory-and-config.svg?v=7d7c9f4401" target="_blank">放大</a> · <a href="assets/49-worker-memory-and-config.excalidraw" download>Excalidraw</a></figcaption></figure>
 <h2 id="section-1">按 Worker 筛选分组成员</h2>

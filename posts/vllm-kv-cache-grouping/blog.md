@@ -14,6 +14,6 @@
 
    从 KVCacheConfig 和 KVCacheSpec 的关系讲起，追踪 EngineCore 怎样汇总 spec，以及 vLLM-Ascend 怎样为模型分组。
 
-3. [分组配置与 block table 更新](using-kv-cache-groups.md)
+3. [从 KVCacheConfig 到 block table](using-kv-cache-groups.md)
 
    看 EngineCore 怎样为各 Worker 生成配置、Scheduler 怎样按组分配 block ID，以及 Worker 怎样更新 `block table`。
