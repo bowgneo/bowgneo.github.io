@@ -1,4 +1,4 @@
-# KVCacheConfig 的生成与使用
+# 分组配置与 block table 更新
 
 EngineCore 拿到全模型的分组后，把缓存布局下发给各 Worker，再收集各 Worker 可用于 KV cache 的内存。`get_kv_cache_configs()` 根据分组、各 Worker 的 spec 和可用内存，为每个 Worker 生成一份 `KVCacheConfig`。[分组与配置的数据结构](kv-cache-grouping-rules.html#kv-cache-structures) · [下发布局与测量可用内存](https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L292-L316) · [生成 Worker 配置](https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L321-L323)
 

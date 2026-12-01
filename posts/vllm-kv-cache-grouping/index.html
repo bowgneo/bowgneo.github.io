@@ -6,6 +6,7 @@
   <meta name="description" content="结合 vLLM 和 vLLM-Ascend 源码，图解 KV cache 分组机制、tensor 映射和各组的前缀命中。">
   <title>vLLM KV cache 分组机制</title>
   <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-kv-cache-grouping/">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/article.css?v=1f3442dd25">
   <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
   <script src="../../assets/theme.js?v=appearance-switch"></script>
@@ -33,7 +34,7 @@
 </li>
 <li>
   <span class="chapter-number">03</span>
-  <h3><a href="using-kv-cache-groups.html">KVCacheConfig 的生成与使用</a></h3>
+  <h3><a href="using-kv-cache-groups.html">分组配置与 block table 更新</a></h3>
   <p>看 EngineCore 怎样为各 Worker 生成配置、Scheduler 怎样按组分配 block ID，以及 Worker 怎样更新 <code>block table</code>。</p>
   <a class="thumbnail" href="using-kv-cache-groups.html" aria-label="阅读第 3 篇"><img src="assets/46-local-group-pages.svg?v=7360416e23" width="960" height="508" alt="" loading="lazy"></a>
 </li>

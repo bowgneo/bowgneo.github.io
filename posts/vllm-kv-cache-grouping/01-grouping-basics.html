@@ -6,6 +6,7 @@
   <meta name="description" content="PagedAttention 按 block 给 KV cache 分配内存。图里每个 block 有 4 个位置，前四个 token 的 KV cache 填满了物理 block `1`。处理位置 `4` 时，vLLM 从 `BlockPool` 取到物理 block `5`，这个请求的 `block table` 从 `[1]` 变成 `[1, 5]`。">
   <title>为什么要给 KV cache 分组 · vLLM KV cache 分组机制</title>
   <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-kv-cache-grouping/01-grouping-basics.html">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/article.css?v=1f3442dd25">
   <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
   <script src="../../assets/theme.js?v=appearance-switch"></script>

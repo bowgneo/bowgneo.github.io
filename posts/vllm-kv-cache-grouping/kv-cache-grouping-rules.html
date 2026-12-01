@@ -6,6 +6,7 @@
   <meta name="description" content="从 KVCacheConfig 和 KVCacheSpec 的关系讲起，追踪 EngineCore 怎样汇总 spec，以及 vLLM-Ascend 怎样为模型分组。">
   <title>vLLM-Ascend 的 KV cache 分组 · vLLM KV cache 分组机制</title>
   <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/article.css?v=1f3442dd25">
   <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
   <script src="../../assets/theme.js?v=appearance-switch"></script>
@@ -152,6 +153,6 @@ class KVCacheTensor:
         return super().get_kv_cache_groups(vllm_config, kv_cache_spec)
 </code></pre>
 <p>源码片段 <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L83-L83">vLLM-Ascend 的 builder</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L86-L90">分组方法</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L97-L101">Kimi K3.1 与 Step5</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L107-L118">GLM-Next 到混合页大小分组</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/core/kv_cache_config_builder.py#L121-L127">返回分组或调用父类</a></p>
-</article><nav class="pagination" aria-label="上下篇"><a href="01-grouping-basics.html">← 上一篇<br>为什么要给 KV cache 分组</a><a class="next" href="using-kv-cache-groups.html">下一篇 →<br>KVCacheConfig 的生成与使用</a></nav></main>
+</article><nav class="pagination" aria-label="上下篇"><a href="01-grouping-basics.html">← 上一篇<br>为什么要给 KV cache 分组</a><a class="next" href="using-kv-cache-groups.html">下一篇 →<br>分组配置与 block table 更新</a></nav></main>
 </body>
 </html>
