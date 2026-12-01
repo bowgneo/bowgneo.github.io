@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从 PyTorch 进程组和组内 rank 讲起，说明 Gloo 如何传递初始化信息，以及 HCCL 如何建立通信域。">
+  <title>vLLM Ascend 推理并行</title>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/ascend-parallel/">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/article.css?v=e64019f0c1">
+  <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
+  <script src="../../assets/theme.js?v=appearance-switch"></script>
+  <script src="/assets/pageviews.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a></nav></header>
+  <main class="landing" id="main">
+    <h1>vLLM Ascend 推理并行</h1>
+    <div class="intro"><p>从 PyTorch 进程组和组内 rank 讲起，说明 Gloo 如何传递初始化信息，以及 HCCL 如何建立通信域。</p></div>
+    <h2 id="chapters">系列文章</h2>
+    <ol class="cards">
+      <li>
+        <span class="chapter-number">01</span>
+        <h3><a href="01-groups.html">什么是通信域</a></h3>
+        <p>用同一个子组对照全局 rank 和组内 rank，再跟着两个进程建立 HCCL 通信域。</p>
+        <a class="thumbnail" href="01-groups.html" aria-label="阅读什么是通信域"><img src="assets/comm-world-subgroup.svg" alt="" loading="lazy"></a>
+      </li>
+    </ol>
+  </main>
+</body>
+</html>
