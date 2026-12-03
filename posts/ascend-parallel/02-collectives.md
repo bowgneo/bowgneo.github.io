@@ -8,12 +8,6 @@ HCCL 集合通信由同一个通信域的所有成员共同执行。下面的通
 
 <figure><a href="assets/collective-broadcast.svg"><img src="assets/collective-broadcast.svg" alt="四个 rank 各持有同一通信域的本地句柄。HcclBroadcast 把 rank 0 缓冲区中的 7 复制给 rank 1、2 和 3。"></a><figcaption><a download href="assets/collective-broadcast.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
 
-## AllGather
-
-每个 rank 提供一段输入。**AllGather** 按域内 rank 的顺序拼接这些输入，每个 rank 都得到完整结果。四个 rank 分别提供 1、2、3 和 4，拼接后每个 rank 都拿到这四个数。
-
-<figure><a href="assets/collective-all-gather.svg"><img src="assets/collective-all-gather.svg" alt="AllGather 将 rank 0 到 rank 3 的输入按顺序拼接。四个 rank 都得到 1、2、3、4。"></a><figcaption><a download href="assets/collective-all-gather.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
-
 ## Scatter
 
 **Scatter** 把源 rank 的输入均分，再按 rank 顺序分配。图中每段只有一个数。rank 0 留下 1，rank 1、2、3 分别收到 2、3、4。
@@ -26,17 +20,23 @@ HCCL 集合通信由同一个通信域的所有成员共同执行。下面的通
 
 <figure><a href="assets/collective-reduce.svg"><img src="assets/collective-reduce.svg" alt="Reduce 对 rank 0 到 rank 3 的输入逐元素求和。完整结果 28、32、36、40 只写到 rank 0 的输出。"></a><figcaption><a download href="assets/collective-reduce.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
 
-## AllReduce
-
-**AllReduce** 把完整的归约结果交给所有 rank。图中四份输入逐元素求和（SUM），每个 rank 都得到 28、32、36 和 40。
-
-<figure><a href="assets/collective-all-reduce.svg"><img src="assets/collective-all-reduce.svg" alt="AllReduce 对四份输入逐元素求和。四个 rank 都得到 28、32、36、40。"></a><figcaption><a download href="assets/collective-all-reduce.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
-
 ## ReduceScatter
 
 **ReduceScatter** 把归约结果均分，按顺序分给各 rank。rank 2 的输出对应第三段。图中每段只有一个数，rank 2 得到的 36 来自四份输入的第三项 3、7、11 和 15。
 
 <figure><a href="assets/collective-reduce-scatter.svg"><img src="assets/collective-reduce-scatter.svg" alt="ReduceScatter 对四份输入逐元素求和，将结果的四段分别交给 rank 0 到 rank 3，输出依次是 28、32、36、40。"></a><figcaption><a download href="assets/collective-reduce-scatter.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+
+## AllGather
+
+每个 rank 提供一段输入。**AllGather** 按域内 rank 的顺序拼接这些输入，每个 rank 都得到完整结果。四个 rank 分别提供 1、2、3 和 4，拼接后每个 rank 都拿到这四个数。
+
+<figure><a href="assets/collective-all-gather.svg"><img src="assets/collective-all-gather.svg" alt="AllGather 将 rank 0 到 rank 3 的输入按顺序拼接。四个 rank 都得到 1、2、3、4。"></a><figcaption><a download href="assets/collective-all-gather.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+
+## AllReduce
+
+**AllReduce** 把完整的归约结果交给所有 rank。图中四份输入逐元素求和（SUM），每个 rank 都得到 28、32、36 和 40。
+
+<figure><a href="assets/collective-all-reduce.svg"><img src="assets/collective-all-reduce.svg" alt="AllReduce 对四份输入逐元素求和。四个 rank 都得到 28、32、36、40。"></a><figcaption><a download href="assets/collective-all-reduce.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
 
 ## AlltoAll
 
