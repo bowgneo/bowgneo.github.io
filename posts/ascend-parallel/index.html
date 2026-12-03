@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="从 PyTorch 进程组和组内 rank 讲起，说明 Gloo 如何传递初始化信息，以及 HCCL 如何建立通信域。">
+  <meta name="description" content="从 PyTorch 进程组讲起，认识 HCCL 通信域和集合通信原语。">
   <title>vLLM Ascend 推理并行</title>
   <link rel="canonical" href="https://bowgneo.github.io/posts/ascend-parallel/">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
   <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a></nav></header>
   <main class="landing" id="main">
     <h1>vLLM Ascend 推理并行</h1>
-    <div class="intro"><p>从 PyTorch 进程组和组内 rank 讲起，说明 Gloo 如何传递初始化信息，以及 HCCL 如何建立通信域。</p></div>
+    <div class="intro"><p>从 PyTorch 进程组讲起，认识 HCCL 通信域和集合通信原语。</p></div>
     <h2 id="chapters">系列文章</h2>
     <ol class="cards">
       <li>
@@ -25,6 +25,12 @@
         <h3><a href="01-groups.html">什么是通信域</a></h3>
         <p>用同一个子组对照全局 rank 和组内 rank，再跟着两个进程建立 HCCL 通信域。</p>
         <a class="thumbnail" href="01-groups.html" aria-label="阅读什么是通信域"><img src="assets/comm-world-subgroup.svg" alt="" loading="lazy"></a>
+      </li>
+      <li>
+        <span class="chapter-number">02</span>
+        <h3><a href="02-collectives.html">集合通信原语</a></h3>
+        <p>用 4 个 rank 对照 8 种 HCCL 集合通信原语的输入和输出。</p>
+        <a class="thumbnail" href="02-collectives.html" aria-label="阅读集合通信原语"><img src="assets/collective-all-reduce.svg" alt="" loading="lazy"></a>
       </li>
     </ol>
   </main>
