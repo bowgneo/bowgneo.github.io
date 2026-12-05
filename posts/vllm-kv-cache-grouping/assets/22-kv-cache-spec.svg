@@ -1,106 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="754" viewBox="0 0 960 754" role="img"><title>22-kv-cache-spec</title><rect width="960" height="754" fill="#ffffff"/><text data-wrap-width="896" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="28" font-weight="600"><tspan x="32" y="52">KVCacheSpec</tspan></text><path d="M 346 96.3 Q 485.76 92.89999999999999 614 96.3
-       Q 625.7 96.3 624 104.6
-       Q 625.7 164.56 622.3 211.8
-       Q 622.3 223.5 614 221.8
-       Q 471.36 223.5 346 220.10000000000002
-       Q 334.3 220.10000000000002 336 211.8
-       Q 337.7 150.56799999999998 334.3 104.6
-       Q 334.3 92.89999999999999 346 96.3 Z" fill="#f6f8fa" stroke="#718396" stroke-width="1.6"/>
-       <path d="M 346 93.3 Q 485.76 95.89999999999999 614 93.3
-       Q 622.7 93.3 624 104.6
-       Q 622.7 164.56 625.3 211.8
-       Q 625.3 220.5 614 221.8
-       Q 471.36 220.5 346 223.10000000000002
-       Q 337.3 223.10000000000002 336 211.8
-       Q 334.7 150.56799999999998 337.3 104.6
-       Q 337.3 95.89999999999999 346 93.3 Z" fill="none" stroke="#718396" stroke-width=".9" opacity=".48"/><text data-wrap-width="252" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="354" y="132.6">KVCacheSpec</tspan></text><text data-wrap-width="252" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="354" y="169.6">block_size</tspan><tspan x="354" y="195.7">page_size_bytes</tspan></text><path d="M 145 271.5 Q 299.32 268.1 441 271.5
-       Q 452.7 271.5 451 279.8
-       Q 452.7 339.76 449.3 387
-       Q 449.3 398.7 441 397
-       Q 283.52 398.7 145 395.3
-       Q 133.3 395.3 135 387
-       Q 136.7 325.76800000000003 133.3 279.8
-       Q 133.3 268.1 145 271.5 Z" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.6"/>
-       <path d="M 145 268.5 Q 299.32 271.1 441 268.5
-       Q 449.7 268.5 451 279.8
-       Q 449.7 339.76 452.3 387
-       Q 452.3 395.7 441 397
-       Q 283.52 395.7 145 398.3
-       Q 136.3 398.3 135 387
-       Q 133.7 325.76800000000003 136.3 279.8
-       Q 136.3 271.1 145 268.5 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="280" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="153" y="307.8">AttentionSpec</tspan></text><text data-wrap-width="280" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="153" y="344.8">num_kv_heads · head_size</tspan><tspan x="153" y="370.90000000000003">head_size_v · dtype</tspan></text><path d="M 666 271.5 Q 797.44 268.1 918 271.5
-       Q 929.7 271.5 928 279.8
-       Q 929.7 325.40500000000003 926.3 360.9
-       Q 926.3 372.59999999999997 918 370.9
-       Q 783.84 372.59999999999997 666 369.2
-       Q 654.3 369.2 656 360.9
-       Q 657.7 314.284 654.3 279.8
-       Q 654.3 268.1 666 271.5 Z" fill="#eef7f4" stroke="#287d70" stroke-width="1.6"/>
-       <path d="M 666 268.5 Q 797.44 271.1 918 268.5
-       Q 926.7 268.5 928 279.8
-       Q 926.7 325.40500000000003 929.3 360.9
-       Q 929.3 369.59999999999997 918 370.9
-       Q 783.84 369.59999999999997 666 372.2
-       Q 657.3 372.2 656 360.9
-       Q 654.7 314.284 657.3 279.8
-       Q 657.3 271.1 666 268.5 Z" fill="none" stroke="#287d70" stroke-width=".9" opacity=".48"/><text data-wrap-width="236" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="674" y="307.8">MambaSpec</tspan></text><text data-wrap-width="236" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="674" y="344.8">shapes · dtypes</tspan></text><path d="M 42 446.7 Q 179.68 443.3 306 446.7
-       Q 317.7 446.7 316 455
-       Q 317.7 500.605 314.3 536.1
-       Q 314.3 547.8000000000001 306 546.1
-       Q 165.48 547.8000000000001 42 544.4
-       Q 30.3 544.4 32 536.1
-       Q 33.7 489.484 30.3 455
-       Q 30.3 443.3 42 446.7 Z" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.6"/>
-       <path d="M 42 443.7 Q 179.68 446.3 306 443.7
-       Q 314.7 443.7 316 455
-       Q 314.7 500.605 317.3 536.1
-       Q 317.3 544.8000000000001 306 546.1
-       Q 165.48 544.8000000000001 42 547.4
-       Q 33.3 547.4 32 536.1
-       Q 30.7 489.484 33.3 455
-       Q 33.3 446.3 42 443.7 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="248" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="50" y="483">FullAttentionSpec</tspan></text><text data-wrap-width="248" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="50" y="520">MHA / MQA / GQA</tspan></text><path d="M 360 446.7 Q 526.8 443.3 680 446.7
-       Q 691.7 446.7 690 455
-       Q 691.7 500.605 688.3 536.1
-       Q 688.3 547.8000000000001 680 546.1
-       Q 509.79999999999995 547.8000000000001 360 544.4
-       Q 348.3 544.4 350 536.1
-       Q 351.7 489.484 348.3 455
-       Q 348.3 443.3 360 446.7 Z" fill="#fcf6ec" stroke="#aa7638" stroke-width="1.6"/>
-       <path d="M 360 443.7 Q 526.8 446.3 680 443.7
-       Q 688.7 443.7 690 455
-       Q 688.7 500.605 691.3 536.1
-       Q 691.3 544.8000000000001 680 546.1
-       Q 509.79999999999995 544.8000000000001 360 547.4
-       Q 351.3 547.4 350 536.1
-       Q 348.7 489.484 351.3 455
-       Q 351.3 446.3 360 443.7 Z" fill="none" stroke="#aa7638" stroke-width=".9" opacity=".48"/><text data-wrap-width="304" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="368" y="483">SlidingWindowSpec</tspan></text><text data-wrap-width="304" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="368" y="520">sliding_window</tspan></text><path d="M 42 595.8000000000001 Q 179.68 592.4 306 595.8000000000001
-       Q 317.7 595.8000000000001 316 604.1
-       Q 317.7 649.705 314.3 685.2
-       Q 314.3 696.9000000000001 306 695.2
-       Q 165.48 696.9000000000001 42 693.5
-       Q 30.3 693.5 32 685.2
-       Q 33.7 638.5840000000001 30.3 604.1
-       Q 30.3 592.4 42 595.8000000000001 Z" fill="#f0f5fa" stroke="#346b9b" stroke-width="1.6"/>
-       <path d="M 42 592.8000000000001 Q 179.68 595.4 306 592.8000000000001
-       Q 314.7 592.8000000000001 316 604.1
-       Q 314.7 649.705 317.3 685.2
-       Q 317.3 693.9000000000001 306 695.2
-       Q 165.48 693.9000000000001 42 696.5
-       Q 33.3 696.5 32 685.2
-       Q 30.7 638.5840000000001 33.3 604.1
-       Q 33.3 595.4 42 592.8000000000001 Z" fill="none" stroke="#346b9b" stroke-width=".9" opacity=".48"/><text data-wrap-width="248" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="50" y="632.1">MLAAttentionSpec</tspan></text><text data-wrap-width="248" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="50" y="669.1">latent cache</tspan></text><path d="M 360 595.8000000000001 Q 526.8 592.4 680 595.8000000000001
-       Q 691.7 595.8000000000001 690 604.1
-       Q 691.7 664.0600000000001 688.3 711.3000000000001
-       Q 688.3 723.0000000000001 680 721.3000000000001
-       Q 509.79999999999995 723.0000000000001 360 719.6
-       Q 348.3 719.6 350 711.3000000000001
-       Q 351.7 650.068 348.3 604.1
-       Q 348.3 592.4 360 595.8000000000001 Z" fill="#fcf6ec" stroke="#aa7638" stroke-width="1.6"/>
-       <path d="M 360 592.8000000000001 Q 526.8 595.4 680 592.8000000000001
-       Q 688.7 592.8000000000001 690 604.1
-       Q 688.7 664.0600000000001 691.3 711.3000000000001
-       Q 691.3 720.0000000000001 680 721.3000000000001
-       Q 509.79999999999995 720.0000000000001 360 722.6
-       Q 351.3 722.6 350 711.3000000000001
-       Q 348.7 650.068 351.3 604.1
-       Q 351.3 595.4 360 592.8000000000001 Z" fill="none" stroke="#aa7638" stroke-width=".9" opacity=".48"/><text data-wrap-width="304" fill="#24384b" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="368" y="632.1">SlidingWindowMLASpec</tspan></text><text data-wrap-width="304" fill="#657789" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="368" y="669.1">sliding_window</tspan><tspan x="368" y="695.2">latent cache</tspan></text><defs><marker id="a1291" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M480 221.8 Q477.6 233.8 480 245.8" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1292" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M293 245.8 Q542.5 248.8 792 245.8" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1293" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M293 245.8 Q290.6 257.8 293 269.8" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1294" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M792 245.8 Q789.6 257.8 792 269.8" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1295" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M293 397 Q290.6 409 293 421" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1296" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M174 421 Q347 424 520 421" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1297" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M174 421 Q171.6 433 174 445" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1298" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M520 421 Q517.6 433 520 445" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1299" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M174 546.1 Q171 570.1 174 594.1" stroke="#718396" fill="none" stroke-width="1.5"/><defs><marker id="a1300" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718396"/></marker></defs><path d="M520 546.1 Q517 570.1 520 594.1" stroke="#718396" fill="none" stroke-width="1.5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1258" height="555" viewBox="0 0 1258 555" role="img"><title>22-kv-cache-spec</title><rect width="1258" height="555" fill="#ffffff"/><text data-wrap-width="1194" fill="#1D2C3A" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="28" font-weight="600"><tspan x="32" y="52">KV cache spec inheritance</tspan></text><path d="M 622 120.3 Q 754.48 116.89999999999999 876 120.3
+       Q 887.7 120.3 886 128.6
+       Q 887.7 174.20499999999998 884.3 209.7
+       Q 884.3 221.39999999999998 876 219.7
+       Q 740.78 221.39999999999998 622 218
+       Q 610.3 218 612 209.7
+       Q 613.7 163.084 610.3 128.6
+       Q 610.3 116.89999999999999 622 120.3 Z" fill="#EDF4FB" stroke="#245D91" stroke-width="1.6"/>
+       <path d="M 622 117.3 Q 754.48 119.89999999999999 876 117.3
+       Q 884.7 117.3 886 128.6
+       Q 884.7 174.20499999999998 887.3 209.7
+       Q 887.3 218.39999999999998 876 219.7
+       Q 740.78 218.39999999999998 622 221
+       Q 613.3 221 612 209.7
+       Q 610.7 163.084 613.3 128.6
+       Q 613.3 119.89999999999999 622 117.3 Z" fill="none" stroke="#245D91" stroke-width=".9" opacity=".48"/><text data-wrap-width="238" fill="#1D2C3A" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="630" y="156.6">FullAttentionSpec</tspan></text><text data-wrap-width="238" fill="#536879" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="630" y="193.6">MHA / MQA / GQA</tspan></text><path d="M 622 273.3 Q 754.48 269.90000000000003 876 273.3
+       Q 887.7 273.3 886 281.6
+       Q 887.7 327.20500000000004 884.3 362.70000000000005
+       Q 884.3 374.40000000000003 876 372.70000000000005
+       Q 740.78 374.40000000000003 622 371.00000000000006
+       Q 610.3 371.00000000000006 612 362.70000000000005
+       Q 613.7 316.084 610.3 281.6
+       Q 610.3 269.90000000000003 622 273.3 Z" fill="#F8EEF5" stroke="#8A3F70" stroke-width="1.6"/>
+       <path d="M 622 270.3 Q 754.48 272.90000000000003 876 270.3
+       Q 884.7 270.3 886 281.6
+       Q 884.7 327.20500000000004 887.3 362.70000000000005
+       Q 887.3 371.40000000000003 876 372.70000000000005
+       Q 740.78 371.40000000000003 622 374.00000000000006
+       Q 613.3 374.00000000000006 612 362.70000000000005
+       Q 610.7 316.084 613.3 281.6
+       Q 613.3 272.90000000000003 622 270.3 Z" fill="none" stroke="#8A3F70" stroke-width=".9" opacity=".48"/><text data-wrap-width="238" fill="#1D2C3A" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="630" y="309.6">SlidingWindowSpec</tspan></text><text data-wrap-width="238" fill="#536879" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="630" y="346.6">sliding_window</tspan></text><path d="M 326 190.35 Q 447.56 186.95000000000002 559 190.35
+       Q 570.7 190.35 569 198.65
+       Q 570.7 258.61 567.3 305.85
+       Q 567.3 317.55 559 315.85
+       Q 434.90999999999997 317.55 326 314.15000000000003
+       Q 314.3 314.15000000000003 316 305.85
+       Q 317.7 244.618 314.3 198.65
+       Q 314.3 186.95000000000002 326 190.35 Z" fill="#EDF4FB" stroke="#245D91" stroke-width="1.6"/>
+       <path d="M 326 187.35 Q 447.56 189.95000000000002 559 187.35
+       Q 567.7 187.35 569 198.65
+       Q 567.7 258.61 570.3 305.85
+       Q 570.3 314.55 559 315.85
+       Q 434.90999999999997 314.55 326 317.15000000000003
+       Q 317.3 317.15000000000003 316 305.85
+       Q 314.7 244.618 317.3 198.65
+       Q 317.3 189.95000000000002 326 187.35 Z" fill="none" stroke="#245D91" stroke-width=".9" opacity=".48"/><text data-wrap-width="217" fill="#1D2C3A" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="334" y="226.65">AttentionSpec</tspan></text><text data-wrap-width="217" fill="#536879" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="334" y="263.65">num_kv_heads</tspan><tspan x="334" y="289.75">head_size · dtype</tspan></text><path d="M 326 423.3 Q 447.56 419.90000000000003 559 423.3
+       Q 570.7 423.3 569 431.6
+       Q 570.7 477.20500000000004 567.3 512.7
+       Q 567.3 524.4000000000001 559 522.7
+       Q 434.90999999999997 524.4000000000001 326 521
+       Q 314.3 521 316 512.7
+       Q 317.7 466.084 314.3 431.6
+       Q 314.3 419.90000000000003 326 423.3 Z" fill="#FFF4DF" stroke="#8C601D" stroke-width="1.6"/>
+       <path d="M 326 420.3 Q 447.56 422.90000000000003 559 420.3
+       Q 567.7 420.3 569 431.6
+       Q 567.7 477.20500000000004 570.3 512.7
+       Q 570.3 521.4000000000001 559 522.7
+       Q 434.90999999999997 521.4000000000001 326 524
+       Q 317.3 524 316 512.7
+       Q 314.7 466.084 317.3 431.6
+       Q 317.3 422.90000000000003 326 420.3 Z" fill="none" stroke="#8C601D" stroke-width=".9" opacity=".48"/><text data-wrap-width="217" fill="#1D2C3A" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="334" y="459.6">MambaSpec</tspan></text><text data-wrap-width="217" fill="#536879" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="334" y="496.6">shapes · dtypes</tspan></text><path d="M 42 306.90000000000003 Q 157.84 303.50000000000006 264 306.90000000000003
+       Q 275.7 306.90000000000003 274 315.20000000000005
+       Q 275.7 375.1600000000001 272.3 422.40000000000003
+       Q 272.3 434.1 264 432.40000000000003
+       Q 145.74 434.1 42 430.70000000000005
+       Q 30.3 430.70000000000005 32 422.40000000000003
+       Q 33.7 361.16800000000006 30.3 315.20000000000005
+       Q 30.3 303.50000000000006 42 306.90000000000003 Z" fill="#F4F7F9" stroke="#718392" stroke-width="1.6"/>
+       <path d="M 42 303.90000000000003 Q 157.84 306.50000000000006 264 303.90000000000003
+       Q 272.7 303.90000000000003 274 315.20000000000005
+       Q 272.7 375.1600000000001 275.3 422.40000000000003
+       Q 275.3 431.1 264 432.40000000000003
+       Q 145.74 431.1 42 433.70000000000005
+       Q 33.3 433.70000000000005 32 422.40000000000003
+       Q 30.7 361.16800000000006 33.3 315.20000000000005
+       Q 33.3 306.50000000000006 42 303.90000000000003 Z" fill="none" stroke="#718392" stroke-width=".9" opacity=".48"/><text data-wrap-width="206" fill="#1D2C3A" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="50" y="343.20000000000005">KVCacheSpec</tspan></text><text data-wrap-width="206" fill="#536879" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="50" y="380.20000000000005">block_size</tspan><tspan x="50" y="406.30000000000007">page_size_bytes</tspan></text><path d="M 932 120.3 Q 1080.08 116.89999999999999 1216 120.3
+       Q 1227.7 120.3 1226 128.6
+       Q 1227.7 174.20499999999998 1224.3 209.7
+       Q 1224.3 221.39999999999998 1216 219.7
+       Q 1064.88 221.39999999999998 932 218
+       Q 920.3 218 922 209.7
+       Q 923.7 163.084 920.3 128.6
+       Q 920.3 116.89999999999999 932 120.3 Z" fill="#EDF4FB" stroke="#245D91" stroke-width="1.6"/>
+       <path d="M 932 117.3 Q 1080.08 119.89999999999999 1216 117.3
+       Q 1224.7 117.3 1226 128.6
+       Q 1224.7 174.20499999999998 1227.3 209.7
+       Q 1227.3 218.39999999999998 1216 219.7
+       Q 1064.88 218.39999999999998 932 221
+       Q 923.3 221 922 209.7
+       Q 920.7 163.084 923.3 128.6
+       Q 923.3 119.89999999999999 932 117.3 Z" fill="none" stroke="#245D91" stroke-width=".9" opacity=".48"/><text data-wrap-width="268" fill="#1D2C3A" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="940" y="156.6">MLAAttentionSpec</tspan></text><text data-wrap-width="268" fill="#536879" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="940" y="193.6">MLA cache</tspan></text><path d="M 932 273.3 Q 1080.08 269.90000000000003 1216 273.3
+       Q 1227.7 273.3 1226 281.6
+       Q 1227.7 327.20500000000004 1224.3 362.70000000000005
+       Q 1224.3 374.40000000000003 1216 372.70000000000005
+       Q 1064.88 374.40000000000003 932 371.00000000000006
+       Q 920.3 371.00000000000006 922 362.70000000000005
+       Q 923.7 316.084 920.3 281.6
+       Q 920.3 269.90000000000003 932 273.3 Z" fill="#F8EEF5" stroke="#8A3F70" stroke-width="1.6"/>
+       <path d="M 932 270.3 Q 1080.08 272.90000000000003 1216 270.3
+       Q 1224.7 270.3 1226 281.6
+       Q 1224.7 327.20500000000004 1227.3 362.70000000000005
+       Q 1227.3 371.40000000000003 1216 372.70000000000005
+       Q 1064.88 371.40000000000003 932 374.00000000000006
+       Q 923.3 374.00000000000006 922 362.70000000000005
+       Q 920.7 316.084 923.3 281.6
+       Q 923.3 272.90000000000003 932 270.3 Z" fill="none" stroke="#8A3F70" stroke-width=".9" opacity=".48"/><text data-wrap-width="268" fill="#1D2C3A" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="20" font-weight="500"><tspan x="940" y="309.6">SlidingWindowMLASpec</tspan></text><text data-wrap-width="268" fill="#536879" font-family="Chalkboard SE,Kaiti SC,KaiTi,PingFang SC,Noto Sans CJK SC,sans-serif" font-size="18" font-weight="400"><tspan x="940" y="346.6">MLA window cache</tspan></text><defs><marker id="a239" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718392"/></marker></defs><path d="M274 368.80000000000007 Q284.5 370.9000000000001 295 368.80000000000007" stroke="#718392" fill="none" stroke-width="1.5"/><defs><marker id="a240" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718392"/></marker></defs><path d="M295 252.25 Q292 362.20000000000005 295 472.15000000000003" stroke="#718392" fill="none" stroke-width="1.5"/><defs><marker id="a241" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718392"/></marker></defs><path d="M295 252.25 Q303 253.85 311 252.25" stroke="#718392" fill="none" stroke-width="1.5" marker-end="url(#a241)"/><defs><marker id="a242" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718392"/></marker></defs><path d="M295 472.15000000000003 Q303 473.75000000000006 311 472.15000000000003" stroke="#718392" fill="none" stroke-width="1.5" marker-end="url(#a242)"/><defs><marker id="a243" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718392"/></marker></defs><path d="M569 252.25 Q579.75 254.4 590.5 252.25" stroke="#718392" fill="none" stroke-width="1.5"/><defs><marker id="a244" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718392"/></marker></defs><path d="M590.5 169.14999999999998 Q587.5 245.65 590.5 322.15000000000003" stroke="#718392" fill="none" stroke-width="1.5"/><defs><marker id="a245" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718392"/></marker></defs><path d="M590.5 169.14999999999998 Q598.75 170.79999999999998 607 169.14999999999998" stroke="#718392" fill="none" stroke-width="1.5" marker-end="url(#a245)"/><defs><marker id="a246" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#718392"/></marker></defs><path d="M590.5 322.15000000000003 Q598.75 323.8 607 322.15000000000003" stroke="#718392" fill="none" stroke-width="1.5" marker-end="url(#a246)"/><defs><marker id="a247" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#245D91"/></marker></defs><path d="M886 169.14999999999998 Q904 172.14999999999998 922 169.14999999999998" stroke="#245D91" fill="none" stroke-width="1.5" marker-end="url(#a247)"/><defs><marker id="a248" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8A3F70"/></marker></defs><path d="M886 322.15000000000003 Q904 325.15000000000003 922 322.15000000000003" stroke="#8A3F70" fill="none" stroke-width="1.5" marker-end="url(#a248)"/></svg>
