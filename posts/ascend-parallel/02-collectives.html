@@ -54,7 +54,7 @@
 <p>先做 ReduceScatter，四个 rank 分别得到 28、32、36 和 40。再对这四段做 AllGather，每个 rank 都拿到完整的求和结果。HCCL 的 Ring AllReduce 就分成这两个阶段。<a href="https://www.hiascend.com/doc_center/source/zh/canncommercial/900/API/hcclug/hcclug_000117.html">HCCL 的 Ring 算法</a></p>
 <figure><a href="assets/collective-all-reduce-steps.svg"><img src="assets/collective-all-reduce-steps.svg" alt="先做 ReduceScatter，四个 rank 各得到求和结果的一段。再做 AllGather，每个 rank 都得到完整结果 28、32、36、40。"></a><figcaption><a download href="assets/collective-all-reduce-steps.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
 </article>
-    <nav class="pagination" aria-label="文章导航"><a href="01-groups.html">← 上一篇<br>什么是通信域</a><a class="next" href="index.html">系列目录</a></nav>
+    <nav class="pagination" aria-label="文章导航"><a href="01-groups.html">← 上一篇<br>什么是通信域</a><a class="next" href="03-dp.html">下一篇 →<br>DP 部署与请求分发</a></nav>
   </main>
 </body>
 </html>
