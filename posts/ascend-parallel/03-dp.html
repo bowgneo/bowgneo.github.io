@@ -14,7 +14,7 @@
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
-  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a><a href="index.html">系列目录</a></nav><a href="03-dp.md" download>下载 Markdown</a></header>
+  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a><a href="index.html">系列目录</a></nav></header>
   <main class="article" id="main">
 <article><h1>DP 部署与请求分发</h1><aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol><li><a href="#section-1">四张 NPU 的 DP 与 TP 配置</a></li><li><a href="#section-2">单机 DP 启动命令</a></li><li><a href="#section-3">API server 怎样把请求分给 DP 实例？</a></li><li><a href="#section-4">双机 DP 2 部署</a></li><li><a href="#section-5">API server 如何与 DP 实例的 EngineCore 通信？</a></li></ol></nav></details></aside><p class="version-note">vLLM 0.33.0 分支 · Ascend 0.33.0rc 分支</p>
 <p><strong>Data Parallelism（DP）</strong> 让同一模型的多个实例同时处理不同的请求。每条请求交给一个实例。<strong>Tensor Parallelism（TP）</strong> 把一层的权重分到同一个实例的多张 NPU 上，各张 NPU 同时计算自己负责的部分。</p>
