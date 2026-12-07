@@ -16,7 +16,7 @@
   <a class="skip" href="#main">跳到正文</a>
   <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a><a href="index.html">系列目录</a></nav></header>
   <main class="article" id="main">
-<article><h1>DP 部署与请求分发</h1><aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol><li><a href="#section-1">四张 NPU 的 DP 与 TP 配置</a></li><li><a href="#section-2">API server 怎样把请求分给 DP 实例？</a></li><li><a href="#section-3">单机 DP 启动命令</a></li><li><a href="#section-4">双机 DP 2 部署</a></li><li><a href="#section-5">API server 如何与 DP 实例的 EngineCore 通信？</a></li></ol></nav></details></aside><p class="version-note">vLLM 0.33.0 分支 · Ascend 0.33.0rc 分支</p>
+<article><h1>DP 部署与请求分发</h1><aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol><li><a href="#section-1">四张 NPU 的 DP 与 TP 配置</a></li><li><a href="#section-2">API server 怎样把请求分给 DP 实例？</a></li><li><a href="#section-3">单机 DP 启动命令</a></li><li><a href="#section-4">双机 DP 2 部署</a></li><li><a href="#section-5">API server 进程配置与 EngineCore 通信</a></li></ol></nav></details></aside><p class="version-note">vLLM 0.33.0 分支 · Ascend 0.33.0rc 分支</p>
 <p><strong>Data Parallelism（DP）</strong> 让同一模型的多个实例同时处理不同的请求。每条请求交给一个实例。<strong>Tensor Parallelism（TP）</strong> 把一层的权重分到同一个实例的多张 NPU 上，各张 NPU 同时计算自己负责的部分。</p>
 <h2 id="section-1">四张 NPU 的 DP 与 TP 配置</h2>
 <p>这里用能放进单张 NPU 的 dense 模型举例。<strong>DP 4、TP 1</strong> 时，四张卡各加载一份完整模型，分别运行一个实例。图中实例 0 处理请求 1，实例 1 同时处理请求 2。四个实例用 DP rank 0 到 3 标识。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/docs/serving/data_parallel_deployment.md#L3-L17">vLLM 的 DP 部署说明</a></p>
@@ -52,10 +52,10 @@ vllm serve /path/to/dense-model \
   --data-parallel-size 2 \
   --tensor-parallel-size 2
 </code></pre>
+<figure><a href="assets/dp-single-node-launch.svg"><img src="assets/dp-single-node-launch.svg" alt="两种单机命令都使用四张 NPU，并启动一个 API server。DP 4、TP 1 启动四个 EngineCore，每个 DP 实例使用一张 NPU。DP 2、TP 2 启动两个 EngineCore，每个 DP 实例使用上下排列的两张 NPU。"></a><figcaption><a download href="assets/dp-single-node-launch.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+
 <h2 id="section-4">双机 DP 2 部署</h2>
 <p>节点 A 运行实例 0，节点 B 运行实例 1。对于这里的 dense 模型，两个实例各自执行模型前向，张量只在各自的 TP 组内交换。客户端通过 <code>10.0.0.10:8000</code> 向节点 A 的 API server 发送 HTTP 请求。选中实例 1 时，API server 通过 ZeroMQ 把推理请求发给节点 B 的 EngineCore。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core.py#L1545-L1555">dense 模型的 DP 实例</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/docs/serving/data_parallel_deployment.md#L31-L49">vLLM 多机 DP 部署</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/utils.py#L1124-L1160">API server 与 EngineCore 的 ZeroMQ 地址</a></p>
-<figure><a href="assets/dp-two-nodes.svg"><img src="assets/dp-two-nodes.svg" alt="客户端通过 HTTP 访问节点 A 的 10.0.0.10:8000。节点 A 的 API server 通过 ZeroMQ 向 DP rank 0 或 DP rank 1 分派请求。两个虚线框分别标出各 DP 实例的 EngineCore 和 TP 组。"></a><figcaption><a download href="assets/dp-two-nodes.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
-
 <p>两台机器的 <code>--data-parallel-size</code> 都填 2，这是整个部署的实例数。<code>--data-parallel-size-local</code> 都填 1，这是每台机器启动的实例数。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/engine/arg_utils.py#L1240-L1275">DP 参数定义</a></p>
 <p>两台机器加载同一个模型。下面的命令假设节点 A 的 IP 地址是 <code>10.0.0.10</code>。</p>
 <p>节点 A 启动 DP rank 0 和 API server，客户端访问 <code>--host 10.0.0.10</code> 和 <code>--port 8000</code> 指定的地址。</p>
@@ -85,13 +85,16 @@ vllm serve /path/to/dense-model \
   --data-parallel-address 10.0.0.10 \
   --data-parallel-rpc-port 13345
 </code></pre>
-<h3>节点 A 启动几个 API server？</h3>
+<figure><a href="assets/dp-two-nodes.svg"><img src="assets/dp-two-nodes.svg" alt="客户端通过 HTTP 访问节点 A 的 10.0.0.10:8000。节点 A 的 API server 通过 ZeroMQ 向 DP rank 0 或 DP rank 1 分派请求。两个虚线框分别标出各 DP 实例的 EngineCore 和 TP 组。"></a><figcaption><a download href="assets/dp-two-nodes.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+
+<h2 id="section-5">API server 进程配置与 EngineCore 通信</h2>
+<h3>节点 A 的 API server 进程数</h3>
 <p><code>--api-server-count</code> 设置本机的 API server 进程数。节点 A 设为 1 时启动一个 API server，设为 2 时启动两个。两个进程共用本机的监听 socket。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/entrypoints/cli/serve.py#L295-L298">创建监听 socket</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/entrypoints/cli/serve.py#L366-L377">启动多个 API server</a></p>
 <p>使用 Python API server 和内置负载均衡时，<code>--api-server-count</code> 的默认值是全局 DP 实例数。A 和 B 的 <code>--data-parallel-size</code> 都是 2。若省略 A 命令里的 <code>--api-server-count</code>，A 会启动两个 API server。B 的 <code>--headless</code> 会在计算默认值之前把本机的 API server 进程数设为 0。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/entrypoints/cli/serve.py#L107-L130">默认进程数</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/entrypoints/cli/serve.py#L69-L77">headless 启动规则</a></p>
 <p>两种配置下，A 上的每个 API server 都可以把请求发给 A 或 B 的 DP 实例。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/docs/serving/data_parallel_deployment.md#L77-L79">vLLM 的内置负载均衡</a></p>
 <figure><a href="assets/dp-api-server.svg"><img src="assets/dp-api-server.svg" alt="两种配置的 API server 都在节点 A，共用本机绑定到 10.0.0.10:8000 的监听 socket。左图启动一个 API server，右图启动两个。每个 API server 都能将请求发给节点 A 的 DP rank 0 或节点 B 的 DP rank 1。"></a><figcaption><a download href="assets/dp-api-server.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
 
-<h2 id="section-5">API server 如何与 DP 实例的 EngineCore 通信？</h2>
+<h3>API server 与 DP 实例的 EngineCore 通信</h3>
 <p>API server 通过 ZeroMQ 向目标 DP 实例的 EngineCore 发推理请求，再通过另一个 ZeroMQ socket 接收生成结果。vLLM 根据 API server 要连接的 EngineCore 所在位置，选择这两个 socket 的地址。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core_client.py#L674-L697">请求和结果的 socket</a></p>
 <ul>
 <li><strong>单机 DP 2</strong> 时，两个 EngineCore 都在 API server 的本机。vLLM 使用 <code>ipc://...</code> 地址，也就是本机的 Unix socket 路径。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/utils.py#L1130-L1160">运行时地址的选择</a></li>
