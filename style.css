@@ -365,9 +365,6 @@ img { display: block; max-width: 100%; height: auto; }
   .series-cover { aspect-ratio: 2.45; }
 }
 
-.series-date { margin-bottom: .2rem; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
-.series-date time { margin-inline-start: .18rem; }
-
 .roadmap {
   width: min(calc(100% - 3.5rem), 53rem);
   margin-inline: auto;
