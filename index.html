@@ -8,7 +8,7 @@
   <title>grant</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://bowgneo.github.io/">
-  <link rel="stylesheet" href="style.css?v=article-search">
+  <link rel="stylesheet" href="style.css?v=roadmap-timeline">
   <link rel="stylesheet" href="assets/theme.css?v=appearance-switch">
   <script src="assets/theme.js?v=appearance-switch"></script>
   <script src="assets/search.js" defer></script>
@@ -21,6 +21,7 @@
     <a class="site-name" href="index.html" aria-label="grant 首页"><img src="favicon.svg" alt="" width="32" height="32">grant</a>
     <nav class="main-nav" aria-label="主导航">
       <a href="index.html" aria-current="page">文章</a>
+      <a href="roadmap.html">Roadmap</a>
       <a href="about.html">关于</a>
       <a href="https://github.com/bowgneo">GitHub</a>
     </nav>
@@ -49,6 +50,7 @@
       <article class="series-card">
         <div class="series-cover"><img src="posts/ascend-parallel/assets/comm-world-subgroup.svg" alt="默认进程组 WORLD 和由进程 0、2 组成的子组"></div>
         <div class="series-body">
+          <div class="series-date">首发 <time datetime="2026-12-01">2026.12.01</time></div>
           <h3><a href="posts/ascend-parallel/index.html">vLLM Ascend 推理并行</a></h3>
           <p>从 PyTorch 进程组讲起，认识 HCCL 通信域和集合通信原语。</p>
           <ul class="series-chapters">
@@ -60,8 +62,23 @@
         </div>
       </article>
       <article class="series-card">
+        <div class="series-cover"><img src="posts/vllm-kv-cache-grouping/assets/19-page-retention.svg?v=65d4b350a6" alt="Full 和 SWA 保留的历史 block 对比"></div>
+        <div class="series-body">
+          <div class="series-date">首发 <time datetime="2026-11-23">2026.11.23</time></div>
+          <h3><a href="posts/vllm-kv-cache-grouping/index.html">vLLM KV cache 分组机制</a></h3>
+          <p>理解 Full 和 SWA 的缓存差异、<code>KVCacheSpec</code> 和 Worker 收集缓存规格的过程。</p>
+          <ul class="series-chapters">
+            <li><a href="posts/vllm-kv-cache-grouping/01-grouping-basics.html">为什么要给 KV cache 分组</a></li>
+            <li><a href="posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html">vLLM-Ascend 的 KV cache 分组</a></li>
+            <li><a href="posts/vllm-kv-cache-grouping/using-kv-cache-groups.html">从 KVCacheConfig 到 block table</a></li>
+          </ul>
+          <a class="series-directory" href="posts/vllm-kv-cache-grouping/index.html">查看系列目录</a>
+        </div>
+      </article>
+      <article class="series-card">
         <div class="series-cover"><img src="posts/vllm-kv-connector-scheduling-flow/assets/27-schedule-sketch.svg" alt="Scheduler 查询命中并分配 KV blocks"></div>
         <div class="series-body">
+          <div class="series-date">首发 <time datetime="2026-11-16">2026.11.16</time></div>
           <h3><a href="posts/vllm-kv-connector-scheduling-flow/index.html">vLLM KV Connector 调度流程</a></h3>
           <p>从 Scheduler 的命中查询与 block 分配，跟到 Worker 的 KV 加载、保存与交接。</p>
           <ul class="series-chapters">
@@ -71,19 +88,6 @@
             <li><a href="posts/vllm-kv-connector-scheduling-flow/04-save-and-reuse.html">AscendStore 的 KV 保存与复用</a></li>
           </ul>
           <a class="series-directory" href="posts/vllm-kv-connector-scheduling-flow/index.html">查看全部 4 篇</a>
-        </div>
-      </article>
-      <article class="series-card">
-        <div class="series-cover"><img src="posts/vllm-kv-cache-grouping/assets/19-page-retention.svg?v=65d4b350a6" alt="Full 和 SWA 保留的历史 block 对比"></div>
-        <div class="series-body">
-          <h3><a href="posts/vllm-kv-cache-grouping/index.html">vLLM KV cache 分组机制</a></h3>
-          <p>理解 Full 和 SWA 的缓存差异、<code>KVCacheSpec</code> 和 Worker 收集缓存规格的过程。</p>
-          <ul class="series-chapters">
-            <li><a href="posts/vllm-kv-cache-grouping/01-grouping-basics.html">为什么要给 KV cache 分组</a></li>
-            <li><a href="posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html">vLLM-Ascend 的 KV cache 分组</a></li>
-            <li><a href="posts/vllm-kv-cache-grouping/using-kv-cache-groups.html">从 KVCacheConfig 到 block table</a></li>
-          </ul>
-          <a class="series-directory" href="posts/vllm-kv-cache-grouping/index.html">查看系列目录</a>
         </div>
       </article>
     </div>
