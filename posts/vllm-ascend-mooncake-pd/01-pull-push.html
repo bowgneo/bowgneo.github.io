@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="沿着一次 P/D 分离请求，理解 MooncakeConnectorV2 的 Pull 与 Push 时序、KV block 交接和 Decode 恢复。">
+  <title>P/D 分离中的 Pull 与 Push 模式 · MooncakeConnectorV2</title>
+<style>
+:root{color-scheme:light;--ink:#24384b;--muted:#677887;--line:#dce4e9;--blue:#265f93;--paper:#fffefa}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.95 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}header{max-width:820px;margin:auto;padding:28px 28px 18px;display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);font-size:13px}.brand{color:var(--ink);font-weight:650}.series-nav{max-width:820px;margin:26px auto 0;padding:0 28px;font-size:14px}.series-nav ol{margin:0;padding-left:1.5em}.series-nav li{margin:5px 0}.series-nav a{color:var(--muted)}.series-nav a[aria-current=page]{color:var(--blue);font-weight:650}main{min-width:0}.article{max-width:820px;margin:36px auto 0;padding:0 28px}h1{font-size:33px;line-height:1.5;letter-spacing:-.035em;margin:0 0 30px;font-weight:720}h2{font-size:24px;line-height:1.65;margin:50px 0 18px;font-weight:680}h3{font-size:20px;line-height:1.65;margin-top:28px}p{margin:17px 0}strong{font-weight:650}code{font:.84em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;background:#edf2f5;border-radius:3px;padding:2px 4px}pre{overflow:auto;background:#edf2f5;border-left:3px solid #b4c9d9;padding:18px 20px;font-size:14px;line-height:1.8}pre code{font-size:inherit;line-height:inherit;background:none;padding:0;overflow-wrap:normal}figure{width:100%;margin:32px 0}figure>a{display:block;border:1px solid var(--line);border-radius:7px;overflow:hidden}figure img{display:block;width:100%;max-width:100%;height:auto}.table-wrap{overflow-x:auto;margin:24px 0}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7}th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}th{background:#edf2f5}ol,ul{padding-left:1.4em}li{margin:9px 0}.article article>ul:last-child{font-size:14px}.pagination{display:flex;justify-content:space-between;gap:25px;border-top:1px solid var(--line);margin-top:40px;padding-top:22px;font-size:14px}.pagination a{max-width:48%}.pagination .next{margin-left:auto;text-align:right}.downloads{margin:28px 0 44px;font-size:13px;color:var(--muted)}.downloads summary{cursor:pointer}.downloads a{display:inline-block;margin:5px 18px 5px 0}.landing{max-width:820px;margin:52px auto 0;padding:0 28px 40px}.landing h1{font-size:39px;margin-bottom:20px}.intro{max-width:740px;color:#52697c;margin-bottom:34px}.cards{padding:0;list-style:none;margin:0}.cards li{margin:0;border-top:1px solid var(--line);padding:30px 0}.chapter-number{font:13px/1.8 ui-monospace,monospace;color:var(--muted);display:block;margin-bottom:7px}.cards h2{font-size:24px;margin:0 0 11px;line-height:1.5}.cards p{font-size:16px;color:#617588;line-height:1.85;margin:0}.thumbnail{display:block;margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}.thumbnail img{display:block;width:100%;height:auto}
+.chapter-nav{margin:26px 0;padding:14px 18px;border:1px solid var(--line);border-radius:6px;font-size:14px;line-height:1.8}.chapter-nav summary{cursor:pointer;font-weight:600}.chapter-nav ol{margin:12px 0 0;padding-left:1.4em}.chapter-nav li{margin:8px 0}.chapter-nav a{color:var(--muted);overflow-wrap:anywhere}.chapter-nav a:hover,.chapter-nav a:focus-visible{color:var(--blue);text-decoration:underline}
+.version-note{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.8}
+@media(min-width:1320px){.article{position:relative}.chapter-nav{position:absolute;left:100%;top:0;bottom:0;width:220px;margin:0;padding:0;border:0;border-radius:0}.chapter-nav details{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;padding:0 12px 0 20px;border-left:1px solid var(--line)}}
+@media(max-width:650px){body{font-size:16px}header{padding:22px 20px 15px}.series-nav{padding:0 20px;margin-top:20px}.article{padding:0 20px;margin-top:29px}h1{font-size:27px}h2{font-size:22px;margin-top:38px}figure{margin:26px 0}pre{font-size:12px;padding:14px}.landing{margin-top:34px;padding:0 20px 30px}.landing h1{font-size:31px}.cards li{padding:26px 0}.cards h2{font-size:23px}.pagination{font-size:13px;gap:18px}}
+@media print{header,.series-nav,.chapter-nav,.pagination,.downloads{display:none}.article{max-width:none;margin:0;padding:0}body{font-size:10pt}h2{break-after:avoid}figure{width:100%;margin:20px 0;break-inside:avoid}}
+</style>
+  <style>
+  .article figcaption{color:var(--muted);font-size:14px;line-height:1.75;margin-top:8px}
+  .article figcaption a{margin-left:10px}
+  .sources{color:var(--muted);font-size:14px}
+  .diagram-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:7px;background:#fff}
+  .diagram-scroll a{display:block}
+  .pan-note{display:none}
+  @media(max-width:650px){.wide-timeline img{min-width:650px}.pan-note{display:inline}}
+  </style>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-ascend-mooncake-pd/01-pull-push.html">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
+  <script src="../../assets/theme.js?v=appearance-switch"></script>
+  <script src="../../assets/pageviews.js" defer></script>
+</head>
+<body>
+<header><nav aria-label="站点导航"><a class="brand" href="../../">grant</a> <span aria-hidden="true">/</span> <a href="index.html">系列目录</a></nav></header>
+<main class="article" id="main">
+<article>
+<h1>P/D 分离中的 Pull 与 Push 模式</h1>
+<aside class="chapter-nav"><details open><summary>章节导航</summary><nav aria-label="本篇章节"><ol>
+  <li><a href="#request-sequence">Pull 与 Push 的请求时序</a></li>
+  <li><a href="#push-two-inputs">并发时，kv_transfer_params 怎么对应到请求？</a></li>
+  <li><a href="#handoff">KV 从哪个 block 搬到哪个 block？</a></li>
+  <li><a href="#resume">D 什么时候可以继续 decode？</a></li>
+  <li><a href="#connector-config">P 和 D 的启动配置</a></li>
+</ol></nav></details></aside>
+<p class="version-note">vLLM Ascend 0.34 · MooncakeConnectorV2</p>
+
+<h2 id="request-sequence">Pull 与 Push 的请求时序</h2>
+<p>客户端把请求发给 proxy，由 proxy 选定 Prefill 实例（P）和 Decode 实例（D）。P 计算 prompt 的 KV cache，D 拿到 KV 后继续生成。proxy 转发请求和交接参数，KV 数据由 P Worker 直接传到 D Worker。</p>
+<figure>
+  <a href="assets/31-proxy-request-and-kv-paths.svg" target="_blank" rel="noopener" aria-label="放大查看结构图"><img src="assets/31-proxy-request-and-kv-paths.svg" width="1038" height="510" alt="Client 向 proxy 发请求。Proxy 与 P、D 交换 HTTP 请求和响应，KV 数据从 P Worker 传到 D Worker。" loading="eager"></a>
+  <figcaption>灰线是 HTTP 请求和响应，蓝色粗箭头是 KV 数据的方向。 <a href="assets/31-proxy-request-and-kv-paths.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<p>P 和 D 各自分配 KV block。Pull 由 D 读取 KV，proxy 得先拿到 P 的源 block 信息。Push 由 P 写入 KV，proxy 得先拿到 D 的目标 block 信息。</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">模式</th><th scope="col">proxy 转发顺序</th><th scope="col">传输由谁发起</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#pull-sequence">Pull 模式（默认）</a></td><td>先 P，后 D</td><td>D 从 P 读取</td></tr>
+    <tr><td><a href="#push-sequence">Push 模式</a></td><td>先 D，后 P</td><td>P 向 D 写入</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="pull-sequence">Pull 模式先等 P 算完</h3>
+<p>proxy 先把请求转发给 P。P 完成 prefill，生成一个 token 后达到输出上限。P 保留算好的 KV，在响应里带回源 block ID 和连接信息。proxy 把这份参数随原请求转发给 D，D 再从 P 读取缺少的 KV。</p>
+<figure class="wide-timeline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Pull 模式请求时序图"><a href="assets/26-pd-request-overview.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/26-pd-request-overview.svg" width="989" height="684" alt="Proxy 先向 P 发请求，再将 P 响应里的交接参数随原请求发给 D。D 分配目标 block，从 P 读取 KV 并开始 decode。" loading="lazy"></a></div>
+  <figcaption>READ 由 D 发起，蓝色粗箭头是从 P 搬到 D 的 KV 数据。 <span class="pan-note">窄屏可横滑</span> <a href="assets/26-pd-request-overview.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<p>发给 P 的是原请求的副本。proxy 加上 <code>kv_transfer_params</code>，把输出长度固定为一个 token。<code>do_remote_decode=True</code> 告诉 P，这次 prefill 算出的 KV 还要留给 D。</p>
+<pre><code class="language-python">def build_prefill_request(req_data: dict) -&gt; dict:
+    payload = req_data.copy()
+    payload["kv_transfer_params"] = {
+        "do_remote_decode": True,
+        "do_remote_prefill": False,
+        ...
+    }
+    ...
+    payload["max_tokens"] = 1
+    payload["min_tokens"] = 1
+    if "max_completion_tokens" in payload:
+        payload["max_completion_tokens"] = 1</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py#L954-L970">build_prefill_request()</a></p>
+<p>P 达到输出上限后，<code>request_finished()</code> 让 Scheduler 暂缓释放可传输的 block，并准备响应里的 <code>kv_transfer_params</code>。这次填入的是 P 实际分配的源 block。</p>
+<pre><code class="language-python">def request_finished(
+    self,
+    request: "Request",
+    block_ids: BlockIds,
+) -&gt; tuple[bool, dict[str, Any] | None]:
+    ...
+    delay_free_blocks = num_computed_blocks &gt; 0
+    ...
+    return delay_free_blocks, {
+        "do_remote_prefill": True,
+        "do_remote_decode": False,
+        "remote_block_ids": computed_block_ids,
+        ...
+        "remote_host": self.side_channel_host,
+        "remote_port": self.side_channel_port,
+        ...
+    }</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L605-L685">P 的 request_finished()</a></p>
+<p>proxy 取出 P 响应里的 <code>kv_transfer_params</code>，放进发往 D 的原请求。<a href="#pull-assign-instances">查看 proxy 的源码</a></p>
+
+<h3 id="push-sequence">Push 模式先等 D 分配 block</h3>
+<p>proxy 先把请求转发给 D。D 分配好接收 KV 的目标 block 后，把 block ID 和连接信息发回 proxy。proxy 再带着这些参数把原请求转发给 P。P 算完一层的 KV 就可以开始写这一层，同时继续计算后续层。</p>
+<figure class="wide-timeline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Push 模式请求时序图"><a href="assets/30-push-request-overview.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/30-push-request-overview.svg" width="989" height="847" alt="Proxy 先转发给 D。D 发回目标 block 信息后，proxy 再转发给 P。P 计算后续层时，发送线程可以并行写入已就绪的层。所需 WRITE 完成后，P 发送 DONE。" loading="lazy"></a></div>
+  <figcaption>发送线程可以在 P 计算下一层时写入上一层的 KV。所需的 WRITE 完成后，P 才发送 DONE。 <span class="pan-note">窄屏可横滑</span> <a href="assets/30-push-request-overview.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<p>proxy 把接收参数的 URL 放进发往 D 的请求。D 分配好 block 后，用这个 URL 把目标信息发回 proxy。</p>
+<pre><code class="language-python">async def _handle_completions(api: str, request: Request):
+    ...
+    req_data["kv_transfer_params"] = {
+        "do_remote_decode": False,
+        "do_remote_prefill": True,
+        "metaserver": metaserver_url(global_args),
+    }</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_layerwise_server_example.py#L700-L712">proxy 构造 D 端请求</a></p>
+<p>D Scheduler 在 <code>update_state_after_alloc()</code> 里取得目标 block ID，连同 D 的连接信息一起发回 proxy 的 <code>metaserver</code>。</p>
+<pre><code class="language-python">def update_state_after_alloc(self, request: "Request", blocks: "KVCacheBlocks", num_external_tokens: int) -&gt; None:
+    ...
+    if self.kv_transfer_config.is_kv_producer:
+        ...
+    else:
+        ...
+        message = dict(
+            request_id=external_request_id,
+            ...
+            do_remote_decode=True,
+            remote_block_ids=tuple(tuple(group) for group in remote_blocks),
+            ...
+            remote_host=self.side_channel_host,
+            remote_port=self.side_channel_port,
+            ...
+        )
+        ...
+        self.metaserver_client.submit(request.request_id, params.get("metaserver"), message)
+
+...
+
+async def _access_metaserver(self, url: str, message: dict[str, Any]) -&gt; None:
+    ...
+    response = await self.client.post(url, json=message)</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_scheduler.py#L82-L135">D Scheduler 准备目标 block 参数</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/utils.py#L90-L97">D 把参数发回 proxy</a></p>
+
+<h2 id="push-two-inputs">并发时，<code>kv_transfer_params</code> 怎么对应到请求？</h2>
+<p>A 先到 proxy，B 后到。两条请求完成第一次转发后，如果 B 的 <code>kv_transfer_params</code> 先返回，proxy 就可以先把 B 转发给下一端。</p>
+<figure class="wide-timeline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="A、B 两条并发请求的转发时序"><a href="assets/32-push-two-inputs.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/32-push-two-inputs.svg" width="1106" height="365" alt="A 比 B 先到 proxy。B 的 kv_transfer_params 先返回，proxy 先完成 B 的第二次转发，此时 A 还在等待自己的 kv_transfer_params。" loading="lazy"></a></div>
+  <figcaption>虚线标出 B 第二次转发的时刻，此时 A 还在等自己的 <code>kv_transfer_params</code>。 <span class="pan-note">窄屏可横滑</span> <a href="assets/32-push-two-inputs.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<p>Pull 中，proxy 先把 B 的请求副本发给 P，副本的输出长度固定为一个 token。proxy 从 P 的响应中取出 <code>kv_transfer_params</code>，加到 B 的原请求中再转发给 D。发给 D 的请求保留客户端原先的 token 设置。</p>
+<pre id="pull-assign-instances"><code class="language-python">async def assign_instances(
+    api: str,
+    req_data: Any,
+    request_length: int,
+    *,
+    is_initial_request: bool,
+) -&gt; InstanceInfo:
+    ...
+    response = await send_request_to_service(
+        await runtime.get_client(ServerRole.PREFILL, prefiller_key),
+        api,
+        req_data,
+        request_id,
+        ...
+    )
+    ...
+    response_json = response.json()
+    kv_transfer_params = response_json.get("kv_transfer_params", {})
+    if kv_transfer_params:
+        req_data["kv_transfer_params"] = kv_transfer_params</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py#L1081-L1116">Pull 的 assign_instances()</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py#L1209-L1219">proxy 把更新后的请求发给 D</a></p>
+<p>Push 中，proxy 把 B 发给 D 前先保存原请求。D 把目标 block 信息和 B 的 <code>request_id</code> 一起发回。proxy 按这个 ID 取出 B 的原请求，把 D 发回的信息作为 <code>kv_transfer_params</code> 加进去，再转发给 P。</p>
+<pre><code class="language-python">self.req_data_dict[request_id] = request_record
+
+...
+
+@app.post("/v1/metaserver")
+async def metaserver(request: Request):
+    kv_transfer_params = await request.json()
+    request_id = kv_transfer_params.get("request_id")
+    request_record = proxy_state.req_data_dict.get(request_id)
+    ...</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_layerwise_server_example.py#L418-L428">Push 先保存原请求</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_layerwise_server_example.py#L943-L972">Push 按 ID 找到请求</a></p>
+
+<h2 id="handoff">KV 从哪个 block 搬到哪个 block？</h2>
+<p>Worker 要从对端读写 KV，得先知道对端的 block ID 和连接地址。proxy 把这些信息放进 <code>kv_transfer_params</code>，随请求转发给发起传输的一端。</p>
+<p>设 prompt 有 192 个 token，每个 block 存 64 个 token 的 KV。图里只画一组 KV cache。P 用 <code>b5</code>、<code>b13</code>、<code>b24</code> 存这三段 KV。D 已缓存前 64 个 token，直接用本地的 <code>b3</code>，给剩下两段分配 <code>b41</code>、<code>b42</code>。</p>
+<figure class="wide-timeline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="P 和 D 的 KV block 对应关系"><a href="assets/33-kv-block-mapping.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/33-kv-block-mapping.svg" width="1040" height="393" alt="P 的 b5、b13、b24 分别存三段 KV。D 复用已命中的 b3，接收 b13 到 b41 和 b24 到 b42。Pull 交接 P 的 block ID，Push 交接 D 的 block ID。" loading="lazy"></a></div>
+  <figcaption>从 token 的位置对齐两边的 block。D 本地复用 <code>b3</code>，P 的 <code>b13</code>、<code>b24</code> 分别补到 D 的 <code>b41</code>、<code>b42</code>。 <span class="pan-note">窄屏可横滑</span> <a href="assets/33-kv-block-mapping.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<p><code>remote_block_ids</code> 按 KV cache group 分组。</p>
+
+<h3 id="pull-handoff">Pull 发给 D 的 <code>kv_transfer_params</code></h3>
+<p>D 发起 READ，proxy 把 P 返回的源 block ID 和连接信息随请求发给 D。</p>
+<pre><code class="language-json">{
+  "kv_transfer_params": {
+    "do_remote_prefill": true,
+    "remote_block_ids": [[5, 13, 24]],
+    "remote_host": "192.0.2.10",
+    "remote_port": 30008
+  }
+}</code></pre>
+
+<h3 id="push-handoff">Push 发给 P 的 <code>kv_transfer_params</code></h3>
+<p>P 发起 WRITE，proxy 把 D 发回的目标 block ID 和连接信息随请求发给 P。</p>
+<pre><code class="language-json">{
+  "kv_transfer_params": {
+    "do_remote_decode": true,
+    "remote_block_ids": [[3, 41, 42]],
+    "remote_host": "192.0.2.20",
+    "remote_port": 30009,
+    "remote_num_computed_tokens": 64
+  }
+}</code></pre>
+<p>D 上的 <code>b3</code> 已缓存前 64 个 token。Push 的 <code>remote_num_computed_tokens</code> 把这个长度告诉 P，P 从 <code>b41</code> 开始写。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L674-L685">Pull 返回源 block ID</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_scheduler.py#L112-L135">Push 上报目标 block 与已命中长度</a></p>
+<h3 id="remote-kv-layout">Worker 怎么复用对端的 KV 布局？</h3>
+<p><code>remote_host</code> 和 <code>remote_port</code> 合起来是对端 Scheduler 的 metadata 地址。Pull 由 D Worker 向 P Scheduler 查布局，Push 由 P Worker 向 D Scheduler 查布局。Scheduler 返回的布局来自本端 Worker，包括 KV buffer 的基址和 block stride。stride 是相邻 block 起始地址之间的字节距离。</p>
+<figure class="wide-timeline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Pull 查询并复用 P 的 KV 布局"><a href="assets/35-reuse-remote-kv-layout.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/35-reuse-remote-kv-layout.svg" width="1157" height="466" alt="D Worker 向 remote_host 和 remote_port 指定的 P Scheduler 查询布局，并缓存 P Worker 的 KV buffer 基址和 block stride。在同一个 KV buffer 中，读 b13 和 b24 复用相同的基址和 stride，各自计算起始地址。KV 数据来自 P Worker。" loading="lazy"></a></div>
+  <figcaption>以 Pull 为例，D Worker 向 P Scheduler 查布局，KV 数据由 P Worker 传到 D Worker。 <span class="pan-note">窄屏可横滑</span> <a href="assets/35-reuse-remote-kv-layout.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<p>图中 D Worker 第一次读 P 的 <code>b13</code> 时查到布局并缓存起来。再读同一个 KV buffer 的 <code>b24</code> 时，D 用存下来的基址和 stride，把 <code>24 × stride</code> 加到基址上得到 READ 的起始地址。Push 时，P Worker 缓存 D 的布局，用它为后续 WRITE 算目标地址。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L500-L518">P Scheduler 提供布局</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1496-L1526">D Worker 查询和缓存</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_worker.py#L518-L538">P Worker 查询和缓存</a></p>
+
+<h2 id="resume">D 什么时候可以继续 decode？</h2>
+<p>D 为缺少的 KV 分配好 block 后，请求进入 <code>WAITING_FOR_REMOTE_KVS</code>。以图里的 <code>b41</code>、<code>b42</code> 为例，这两个 block 已有位置，Scheduler 还要等 Worker 确认 KV 已经到达。</p>
+<figure class="wide-timeline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Pull 与 Push 的接收完成条件"><a href="assets/34-decode-ready.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/34-decode-ready.svg" width="1033" height="540" alt="D Scheduler 预留 block 后等待远端 KV。Pull 由 D Worker 读完，Push 由 D Worker 收齐所需的 DONE。两条路径都汇总成 finished_recving，Scheduler 恢复请求。" loading="lazy"></a></div>
+  <figcaption>D Worker 先确认接收完成，D Scheduler 再恢复请求。 <span class="pan-note">窄屏可横滑</span> <a href="assets/34-decode-ready.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+
+<h3 id="pull-order">Pull 模式的 READ 完成时序</h3>
+<p>D Scheduler 通过 <code>build_connector_meta()</code> 把本轮要读的 block 交给 D Worker。D Worker 在 <code>start_load_kv()</code> 中把任务放进接收队列。接收线程读完后，<code>get_transfer_results()</code> 返回完成的请求 ID。</p>
+<figure class="wide-timeline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Pull 模式 READ 完成与源 block 释放时序"><a href="assets/36-pull-completion-timeline.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/36-pull-completion-timeline.svg" width="1156" height="789" alt="P Scheduler 通过 request_finished 暂缓释放源 block。D Scheduler 通过 build_connector_meta 把读任务交给 D Worker。D Worker 在 start_load_kv 中提交 READ，读完后通过 get_transfer_results 报告完成。D Scheduler 处理汇总结果并安排发送 DONE_RECVING_MSG。D 恢复请求，P Scheduler 收到确认后释放源 block 引用。" loading="lazy"></a></div>
+  <figcaption>D Scheduler 在 <code>update_connector_output()</code> 中安排发送 <code>DONE_RECVING_MSG</code>。P 收到确认后，通过 <code>finished_sending</code> 释放源 block 引用。 <span class="pan-note">窄屏可横滑</span> <a href="assets/36-pull-completion-timeline.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1602-L1625">Pull 提交 READ 和返回完成结果</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L687-L724">Pull 的接收确认</a></p>
+
+<h3 id="push-order">Push 模式的 WRITE 完成时序</h3>
+<p>P Worker 对每层分别调用 <code>save_kv_layer()</code>，记录该层 KV 的就绪事件。P 的发送线程等对应的事件完成后再执行 WRITE。该请求所需的 WRITE 完成后，发送线程向 D Worker 发 DONE。</p>
+<figure class="wide-timeline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Push 模式逐层记录就绪事件、WRITE 与 DONE 时序"><a href="assets/37-push-completion-timeline.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/37-push-completion-timeline.svg" width="1264" height="933" alt="P Worker 对第 0、1、2 层分别调用 save_kv_layer 并记录各自的就绪事件。P 的发送线程等对应事件就绪，再写入这一层的 KV。所需 WRITE 都完成后发送 DONE。D Worker 收齐 DONE 后上报 finished_recving，D Scheduler 恢复请求。" loading="lazy"></a></div>
+  <figcaption>P Worker 处理第 1 层时，发送线程可以写入已就绪的第 0 层 KV。 <span class="pan-note">窄屏可横滑</span> <a href="assets/37-push-completion-timeline.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_worker.py#L1160-L1188">Push 的 save_kv_layer()</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_worker.py#L1083-L1098">P 写完后发送 DONE</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_worker.py#L1253-L1304">D 汇集 DONE</a></p>
+
+<h3 id="scheduler-resume">Scheduler 怎么恢复等待 KV 的请求？</h3>
+<p>D Scheduler 在 <code>update_from_output()</code> 中接收汇总后的 <code>finished_recving</code>，把完成接收的请求 ID 记下来。下一轮 <code>schedule()</code> 从等待队列取出请求时，会先检查这份完成记录。</p>
+<p><code>b41</code> 和 <code>b42</code> 里的 KV 到齐后，<code>_update_waiting_for_remote_kv()</code> 把收到的 block 记进 D 的缓存，并确定下一次从哪个 token 开始算。做完这一步，例子里的请求回到 <code>WAITING</code>，D Scheduler 就可以继续调度它。</p>
+<pre><code class="language-python">def update_from_output(
+    self,
+    scheduler_output: SchedulerOutput,
+    model_runner_output: ModelRunnerOutput,
+) -&gt; dict[int, EngineCoreOutputs]:
+    ...
+    kv_connector_output = model_runner_output.kv_connector_output
+    ...
+    if kv_connector_output:
+        self._update_from_kv_xfer_finished(kv_connector_output)
+
+def _update_from_kv_xfer_finished(self, kv_connector_output: KVConnectorOutput):
+    ...
+    for req_id in kv_connector_output.finished_recving or ():
+        ...
+        req = self.requests[req_id]
+        if req.status == RequestStatus.WAITING_FOR_REMOTE_KVS:
+            # 记录已完成 KV 接收的请求 ID，供下一轮调度检查
+            self.finished_recving_kv_req_ids.add(req_id)
+        ...
+
+# 下一轮调度
+def schedule(self, throttle_prefills: bool = False) -&gt; SchedulerOutput:
+    ...
+    while True:
+        ...
+        request = request_queue.peek_request()
+        ...
+        ready_to_schedule = self._handle_blocked_waiting_request(request)
+        if not ready_to_schedule:
+            skip_request(request_queue)
+            continue
+        ...
+
+def _handle_blocked_waiting_request(self, request: Request) -&gt; bool:
+    if request.status == RequestStatus.WAITING_FOR_REMOTE_KVS:
+        request_id = request.request_id
+        if request_id not in self.finished_recving_kv_req_ids:
+            # 还没收到接收完成的通知，本轮继续等待
+            ...
+            return False
+        # 登记收到的 KV block，确定下一次 forward 的起点
+        self._update_waiting_for_remote_kv(request)
+        self._reserve_parked(request)
+        if request.num_preemptions:
+            request.status = RequestStatus.PREEMPTED
+        else:
+            request.status = RequestStatus.WAITING
+    ...</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L2647-L2649">update_from_output() 调用位置</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3706-L3733">D Scheduler 记录接收完成</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1090-L1121">schedule() 检查等待中的请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3668-L3683">调用 _update_waiting_for_remote_kv()</a></p>
+
+<h3 id="first-output">KV 到齐后，为什么还要算最后一个 token？</h3>
+<p>已有整个 prompt 的 KV 时，生成下一个 token 还需要最后一个位置的 logits。异步接收完成后，如果 <code>num_replay_tokens</code> 为 0，且请求的 KV 已全部算好，Scheduler 就把计算进度退回一个 token。在 192 个 token 的 Pull 示例里，接收 KV 的是 D，所以 D 从 <code>x191</code> 再做一次 forward。</p>
+<figure>
+  <a href="assets/01-token-replay.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/01-token-replay.svg" width="995" height="356" alt="D 收到完整 prompt KV 后，把已计算进度从 192 调回 191，对 x191 再做一次 forward，得到生成首个输出 token 所需的 logits。" loading="lazy"></a>
+  <figcaption><code>x191</code> 是 prompt 的第 192 个 token。D 算出这个位置的 logits 后，采样并返回首个输出 token。 <a href="assets/01-token-replay.excalidraw" download>Excalidraw</a></figcaption>
+</figure>
+<pre><code class="language-python">def _update_waiting_for_remote_kv(self, request: Request) -&gt; None:
+    ...
+    if load_failed:
+        ...
+    else:
+        self.kv_cache_manager.cache_blocks(request, request.num_computed_tokens)
+    ...
+    if num_replay_tokens &gt; 0:
+        ...
+    elif request.num_computed_tokens == request.num_tokens:
+        request.num_computed_tokens = request.num_tokens - 1</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3616-L3666">全量命中后的恢复逻辑</a></p>
+<p>P 和 D 共用这段逻辑，入口是请求从 <code>WAITING_FOR_REMOTE_KVS</code> 恢复。</p>
+
+<h2 id="connector-config">P 和 D 的启动配置</h2>
+<p>两端启动时都传 <code>--kv-transfer-config</code> 并选 <code>MooncakeConnectorV2</code>。P 使用 <code>kv_producer</code>，D 使用 <code>kv_consumer</code>。下面两份配置的 <code>use_layerwise</code> 都为 <code>true</code>，启用 Push 模式。</p>
+<p><strong>Prefill（P）</strong></p>
+<pre><code class="language-bash">--kv-transfer-config '{
+  "kv_connector": "MooncakeConnectorV2",
+  "kv_role": "kv_producer",
+  "kv_connector_extra_config": {"use_layerwise": true}
+}'</code></pre>
+<p><strong>Decode（D）</strong></p>
+<pre><code class="language-bash">--kv-transfer-config '{
+  "kv_connector": "MooncakeConnectorV2",
+  "kv_role": "kv_consumer",
+  "kv_connector_extra_config": {"use_layerwise": true}
+}'</code></pre>
+<p>用 Pull 时，把两端的 <code>use_layerwise</code> 设为 <code>false</code> 或省略它。proxy 也要选对应的脚本。</p>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">模式</th><th scope="col">proxy 脚本</th></tr></thead>
+  <tbody>
+    <tr><td>Pull</td><td><code>load_balance_proxy_server_example.py</code></td></tr>
+    <tr><td>Push</td><td><code>load_balance_proxy_layerwise_server_example.py</code></td></tr>
+  </tbody>
+</table></div>
+<p>下列命令各用一台 P 和一台 D。将脚本路径、地址和端口换成实际部署值。<code>--prefiller-ports</code> 和 <code>--decoder-ports</code> 填 P、D 的 HTTP 服务端口。</p>
+
+<h3 id="pull-proxy-command">启动 Pull proxy</h3>
+<pre><code class="language-bash">python /path/to/load_balance_proxy_server_example.py \
+  --host 192.0.2.30 \
+  --port 1999 \
+  --workers 1 \
+  --prefiller-hosts 192.0.2.10 \
+  --prefiller-ports 7100 \
+  --decoder-hosts 192.0.2.20 \
+  --decoder-ports 7200</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py#L801-L831">Pull proxy 的启动参数</a></p>
+
+<h3 id="push-proxy-command">启动 Push proxy</h3>
+<pre><code class="language-bash">python /path/to/load_balance_proxy_layerwise_server_example.py \
+  --host 192.0.2.30 \
+  --port 1999 \
+  --workers 1 \
+  --prefiller-hosts 192.0.2.10 \
+  --prefiller-ports 7100 \
+  --decoder-hosts 192.0.2.20 \
+  --decoder-ports 7200</code></pre>
+<p>Push 的 <code>--host</code> 要填 proxy 本机上 D 能访问的地址。这里用 <code>--workers 1</code>，D 会把目标 block 信息发回 <code>http://192.0.2.30:1999/v1/metaserver</code>。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/docs/source/developer_guide/Design_Documents/disaggregated_prefill.md#L65-L85">两端的模式配置</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_layerwise_server_example.py#L510-L523">Push proxy 的启动参数</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_layerwise_server_example.py#L990-L992">proxy 生成 metaserver URL</a></p>
+
+
+<nav class="pagination" aria-label="继续阅读"><a href="index.html">系列目录</a></nav>
+</article></main>
+</body></html>
