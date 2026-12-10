@@ -50,7 +50,6 @@
     --visit-rgb: 127 190 239;
   }
   [data-theme="dark"] .homepage { background: var(--canvas); }
-  [data-theme="dark"] .announcement { background: #1e3041; border-color: #3a5268; }
   [data-theme="dark"] .series-chapters { border-color: var(--line); }
   [data-theme="dark"] .map-viewport { background: #202d39; }
   [data-theme="dark"] .visitor-map path { fill: var(--country-fill, #475d70); stroke: #202d39; }

@@ -8,10 +8,11 @@
   <title>grant</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://bowgneo.github.io/">
-  <link rel="stylesheet" href="style.css?v=roadmap-timeline">
+  <link rel="stylesheet" href="style.css?v=home-roadmap">
   <link rel="stylesheet" href="assets/theme.css?v=appearance-switch">
   <script src="assets/theme.js?v=appearance-switch"></script>
   <script src="assets/search.js" defer></script>
+  <script src="assets/roadmap-summary.js" defer></script>
   <script src="assets/pageviews.js?v=search-theme" defer></script>
 </head>
 <body class="homepage">
@@ -30,10 +31,11 @@
 <main class="home" id="main">
   <h1>文章</h1>
   <h2 class="column-heading updates-heading">站点动态</h2>
-  <section class="announcement" aria-labelledby="announcement-title">
-    <h2 id="announcement-title">公告</h2>
-    <p><a href="posts/vllm-kv-cache-grouping/01-grouping-basics.html">为什么要给 KV cache 分组</a></p>
-  </section>
+  <a class="roadmap-card" href="roadmap.html">
+    <h2>Roadmap</h2>
+    <span aria-hidden="true">→</span>
+    <p class="roadmap-summary">查看系列进度</p>
+  </a>
   <section class="series-section" aria-labelledby="series-title">
     <div class="column-heading">
       <h2 id="series-title">文章系列</h2>
