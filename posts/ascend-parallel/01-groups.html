@@ -20,7 +20,7 @@
 <p>进程 0 和进程 2 先通过 PyTorch 的<strong>进程组</strong>（process group）在 CPU 侧共享建域信息，再用建好的 <strong>HCCL 通信域</strong>（communicator）收发 NPU 张量。HCCL 通信域管理设备的域内 rank 和通信所需的资源。<a href="https://docs.pytorch.org/docs/2.10/distributed.html#groups">PyTorch 进程组</a> · <a href="https://www.hiascend.com/doc_center/source/zh/CANNCommunityEdition/800alpha003/devguide/hccl/hcclug/hcclug_000002.html">HCCL 术语说明</a></p>
 <h2 id="section-1">默认组和子组各有哪些成员？</h2>
 <p>PyTorch 的默认进程组 WORLD 包含进程 0、1 和 2。进程 0 和进程 2 另组成一个子组。</p>
-<figure><a href="assets/comm-world-subgroup.svg"><img src="assets/comm-world-subgroup.svg" alt="默认组 WORLD 包含进程 0、1、2。子组包含其中的进程 0 和进程 2。"></a><figcaption><a download href="assets/comm-world-subgroup.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+<figure><a href="assets/comm-world-subgroup.svg"><img src="assets/comm-world-subgroup.svg" alt="默认组 WORLD 包含进程 0、1、2。子组包含其中的进程 0 和进程 2。"></a></figure>
 
 <p>进程在 WORLD 中的编号叫<strong>全局 rank</strong>。默认组初始化后，用 new_group 创建子组。</p>
 <pre><code class="language-python">sub_group = dist.new_group(ranks=[0, 2], backend=&quot;gloo&quot;)
@@ -29,7 +29,7 @@
 <p>参数 backend 选择通信后端。子组 sub_group 使用 <strong>Gloo</strong> 收发 CPU 张量，vLLM 的 CPU 进程组也使用 Gloo。<a href="https://docs.pytorch.org/docs/2.10/distributed.html#which-backend-to-use">PyTorch 的后端说明</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/distributed/parallel_state.py#L508-L513">vLLM 创建 CPU 进程组</a></p>
 <h2 id="section-2">进程 2 在两个组里的 rank 分别是多少？</h2>
 <p>每个组都从 0 开始给自己的成员编号。进程 2 排在子组成员名单的第二位，因此它在子组里的 rank 是 1。</p>
-<figure><a href="assets/comm-member-index.svg"><img src="assets/comm-member-index.svg" alt="按行对照同一个进程的编号。进程 2 在 WORLD 中是 rank 2，在子组中是 rank 1。"></a><figcaption><a download href="assets/comm-member-index.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+<figure><a href="assets/comm-member-index.svg"><img src="assets/comm-member-index.svg" alt="按行对照同一个进程的编号。进程 2 在 WORLD 中是 rank 2，在子组中是 rank 1。"></a></figure>
 
 <p>要查进程 2 在子组中的 rank，传入子组和全局 rank 2。</p>
 <pre><code class="language-python">dist.get_group_rank(group=sub_group, global_rank=2)
@@ -45,7 +45,7 @@
 </code></pre>
 <p>self.unique_id 保存前面通过 CPU 张量 tensor 分发的建域信息，对应 HCCL 的 rootInfo。self.world_size 是子组的成员数，self.rank 是当前进程在子组里的编号。<a href="https://github.com/vllm-project/vllm-ascend/blob/c64ace678d12d5a48671d929c76f723f8158876c/vllm_ascend/distributed/device_communicators/pyhccl_wrapper.py#L223-L228">建域封装</a></p>
 <p>建域返回的句柄保存在各进程的 self.comm 中。后续的 <strong>NPU 通信</strong> 由 HCCL 执行，两个进程用各自的句柄指定同一个域，收发 NPU 上的张量。</p>
-<figure><a href="assets/comm-group-to-hccl.svg?v=1fef1f94b3"><img src="assets/comm-group-to-hccl.svg?v=1fef1f94b3" alt="进程 0 通过子组 sub_group，用 Gloo 把 CPU 上的建域信息传给进程 2。两个进程建域并各自得到一个 comm，然后在同一个 HCCL 通信域内收发 NPU 上的张量。"></a><figcaption><a download href="assets/comm-group-to-hccl.excalidraw?v=e9fef54b6f">下载 Excalidraw 图稿</a></figcaption></figure>
+<figure><a href="assets/comm-group-to-hccl.svg?v=1fef1f94b3"><img src="assets/comm-group-to-hccl.svg?v=1fef1f94b3" alt="进程 0 通过子组 sub_group，用 Gloo 把 CPU 上的建域信息传给进程 2。两个进程建域并各自得到一个 comm，然后在同一个 HCCL 通信域内收发 NPU 上的张量。"></a></figure>
 
 <p>进程 0 向进程 2 发送数据时，两端都要指定通信域和对方的域内 rank。进程 0 的发送目标是 rank 1，进程 2 的接收来源是 rank 0。</p>
 <pre><code class="language-cpp">// 进程 0

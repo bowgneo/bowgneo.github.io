@@ -6,7 +6,7 @@
 
 PyTorch 的默认进程组 WORLD 包含进程 0、1 和 2。进程 0 和进程 2 另组成一个子组。
 
-<figure><a href="assets/comm-world-subgroup.svg"><img src="assets/comm-world-subgroup.svg" alt="默认组 WORLD 包含进程 0、1、2。子组包含其中的进程 0 和进程 2。"></a><figcaption><a download href="assets/comm-world-subgroup.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+<figure><a href="assets/comm-world-subgroup.svg"><img src="assets/comm-world-subgroup.svg" alt="默认组 WORLD 包含进程 0、1、2。子组包含其中的进程 0 和进程 2。"></a></figure>
 
 进程在 WORLD 中的编号叫**全局 rank**。默认组初始化后，用 new_group 创建子组。
 
@@ -22,7 +22,7 @@ sub_group = dist.new_group(ranks=[0, 2], backend="gloo")
 
 每个组都从 0 开始给自己的成员编号。进程 2 排在子组成员名单的第二位，因此它在子组里的 rank 是 1。
 
-<figure><a href="assets/comm-member-index.svg"><img src="assets/comm-member-index.svg" alt="按行对照同一个进程的编号。进程 2 在 WORLD 中是 rank 2，在子组中是 rank 1。"></a><figcaption><a download href="assets/comm-member-index.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+<figure><a href="assets/comm-member-index.svg"><img src="assets/comm-member-index.svg" alt="按行对照同一个进程的编号。进程 2 在 WORLD 中是 rank 2，在子组中是 rank 1。"></a></figure>
 
 要查进程 2 在子组中的 rank，传入子组和全局 rank 2。
 
@@ -52,7 +52,7 @@ self.unique_id 保存前面通过 CPU 张量 tensor 分发的建域信息，对�
 
 建域返回的句柄保存在各进程的 self.comm 中。后续的 **NPU 通信** 由 HCCL 执行，两个进程用各自的句柄指定同一个域，收发 NPU 上的张量。
 
-<figure><a href="assets/comm-group-to-hccl.svg"><img src="assets/comm-group-to-hccl.svg" alt="进程 0 通过子组 sub_group，用 Gloo 把 CPU 上的建域信息传给进程 2。两个进程建域并各自得到一个 comm，然后在同一个 HCCL 通信域内收发 NPU 上的张量。"></a><figcaption><a download href="assets/comm-group-to-hccl.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
+<figure><a href="assets/comm-group-to-hccl.svg"><img src="assets/comm-group-to-hccl.svg" alt="进程 0 通过子组 sub_group，用 Gloo 把 CPU 上的建域信息传给进程 2。两个进程建域并各自得到一个 comm，然后在同一个 HCCL 通信域内收发 NPU 上的张量。"></a></figure>
 
 进程 0 向进程 2 发送数据时，两端都要指定通信域和对方的域内 rank。进程 0 的发送目标是 rank 1，进程 2 的接收来源是 rank 0。
 
