@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="从 PyTorch 进程组讲起，认识 HCCL 通信域和集合通信原语。">
+  <meta name="description" content="从通信域和集合通信原语讲起，了解 vLLM Ascend 的 DP 部署、请求分发与状态同步。">
   <title>vLLM Ascend 推理并行</title>
   <link rel="canonical" href="https://bowgneo.github.io/posts/ascend-parallel/">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
   <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a></nav></header>
   <main class="landing" id="main">
     <h1>vLLM Ascend 推理并行</h1>
-    <div class="intro"><p>从 PyTorch 进程组讲起，认识 HCCL 通信域和集合通信原语。</p></div>
+    <div class="intro"><p>从通信域和集合通信原语讲起，了解 vLLM Ascend 的 DP 部署、请求分发与状态同步。</p></div>
     <h2 id="chapters">系列文章</h2>
     <ol class="cards">
       <li>
@@ -37,6 +37,12 @@
         <h3><a href="03-dp.html">DP 部署与请求分发</a></h3>
         <p>用四张 NPU 看 DP 实例怎样分配，再跟踪单机和双机的请求路径。</p>
         <a class="thumbnail" href="03-dp.html" aria-label="阅读DP 部署与请求分发"><img src="assets/dp-request-route.svg" alt="" loading="lazy"></a>
+      </li>
+      <li>
+        <span class="chapter-number">04</span>
+        <h3><a href="04-dp-sync.html">MoE 推理中的 DP 同步与 Dummy Forward</a></h3>
+        <p>只有一个 DP 实例收到请求时，其他实例怎样参与前向，四个 EngineCore 何时一起回到空闲状态。</p>
+        <a class="thumbnail" href="04-dp-sync.html" aria-label="阅读MoE 推理中的 DP 同步与 Dummy Forward"><img src="assets/dp-wave-counter.svg" alt="" loading="lazy"></a>
       </li>
     </ol>
   </main>

@@ -101,7 +101,7 @@ vllm serve /path/to/dense-model \
 <p>单机用两条本地 IPC 通道。双机时，API server 在节点 A 上分别为请求和结果绑定 TCP 端口。vLLM 绑定时将端口填为 <code>0</code>，由系统分配两个可用端口。握手回复中的地址就包含这两个实际端口号。<a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/utils.py#L1120-L1161">ZeroMQ 地址与端口 0</a> · <a href="https://github.com/vllm-project/vllm/blob/4ba787ec9959e566d3b587a796dff07673324da5/vllm/v1/engine/core_client.py#L674-L701">读取实际端口</a></p>
 <figure id="engine-handshake"><a href="assets/dp-startup-handshake.svg"><img src="assets/dp-startup-handshake.svg" alt="单机和双机都各有两个独立的 EngineCore，每个 DP rank 下各一个。左侧两个 EngineCore 分别握手，右侧请求 1 与请求 2 分别发给两个实例。双机启动用 13345 端口，收发请求和结果用两个动态分配的 TCP 端口。"></a><figcaption><a download href="assets/dp-startup-handshake.excalidraw">下载 Excalidraw 图稿</a></figcaption></figure>
 </article>
-    <nav class="pagination" aria-label="文章导航"><a href="02-collectives.html">← 上一篇<br>集合通信原语</a><a class="next" href="index.html">系列目录</a></nav>
+    <nav class="pagination" aria-label="文章导航"><a href="02-collectives.html">← 上一篇<br>集合通信原语</a><a class="next" href="04-dp-sync.html">下一篇 →<br>MoE 推理中的 DP 同步与 Dummy Forward</a></nav>
   </main>
 </body>
 </html>
