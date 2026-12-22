@@ -184,10 +184,11 @@ async def metaserver(request: Request):
 
 <h2 id="handoff">KV 从哪个 block 搬到哪个 block？</h2>
 <p>Worker 要从对端读写 KV，得先知道对端的 block ID 和连接地址。proxy 把这些信息放进 <code>kv_transfer_params</code>，随请求转发给发起传输的一端。</p>
-<p>设 prompt 有 192 个 token，每个 block 存 64 个 token 的 KV。图里只画一组 KV cache。P 用 <code>b5</code>、<code>b13</code>、<code>b24</code> 存这三段 KV。D 已缓存前 64 个 token，直接用本地的 <code>b3</code>，给剩下两段分配 <code>b41</code>、<code>b42</code>。</p>
+<p>假设 prompt 有 192 个 token，<code>block_size=64</code>。P 把这三段 KV 依次存入 <code>block 5</code>、<code>block 13</code> 和 <code>block 24</code>。</p>
+<p>P 和 D 各自给本地的 KV block 编号。前 64 个 token 的 KV 对应 P 的 <code>block 5</code> 和 D 的 <code>block 3</code>。D 已经缓存了这段 KV，只需为后两段分配 <code>block 41</code> 和 <code>block 42</code>。</p>
 <figure class="wide-timeline">
-  <div class="diagram-scroll" role="region" tabindex="0" aria-label="P 和 D 的 KV block 对应关系"><a href="assets/33-kv-block-mapping.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/33-kv-block-mapping.svg" width="1040" height="393" alt="P 的 b5、b13、b24 分别存三段 KV。D 复用已命中的 b3，接收 b13 到 b41 和 b24 到 b42。Pull 交接 P 的 block ID，Push 交接 D 的 block ID。" loading="lazy"></a></div>
-  <figcaption>从 token 的位置对齐两边的 block。D 本地复用 <code>b3</code>，P 的 <code>b13</code>、<code>b24</code> 分别补到 D 的 <code>b41</code>、<code>b42</code>。 <span class="pan-note">窄屏可横滑</span></figcaption>
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="P 和 D 的 KV block 对应关系"><a href="assets/33-kv-block-mapping.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/33-kv-block-mapping.svg" width="1040" height="393" alt="P 的 block 5、block 13、block 24 分别存三段 KV。D 复用 block 3，P 的 block 13 和 block 24 分别对应 D 的 block 41 和 block 42。Pull 交接 P 的 block ID，Push 交接 D 的 block ID。" loading="lazy"></a></div>
+  <figcaption>D 复用本地的 <code>block 3</code>。P 的 <code>block 13</code> 和 <code>block 24</code> 分别对应 D 的 <code>block 41</code> 和 <code>block 42</code>。 <span class="pan-note">窄屏可横滑</span></figcaption>
 </figure>
 <p><code>remote_block_ids</code> 按 KV cache group 分组。</p>
 
@@ -213,19 +214,19 @@ async def metaserver(request: Request):
     "remote_num_computed_tokens": 64
   }
 }</code></pre>
-<p>D 上的 <code>b3</code> 已缓存前 64 个 token。Push 的 <code>remote_num_computed_tokens</code> 把这个长度告诉 P，P 从 <code>b41</code> 开始写。</p>
+<p>D 上的 <code>block 3</code> 已缓存前 64 个 token。Push 的 <code>remote_num_computed_tokens</code> 把这个长度告诉 P，P 从 <code>block 41</code> 开始写。</p>
 <p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L674-L685">Pull 返回源 block ID</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_scheduler.py#L112-L135">Push 上报目标 block 与已命中长度</a></p>
 <h3 id="remote-kv-layout">Worker 怎么复用对端的 KV 布局？</h3>
 <p><code>remote_host</code> 和 <code>remote_port</code> 合起来是对端 Scheduler 的 metadata 地址。Pull 由 D Worker 向 P Scheduler 查布局，Push 由 P Worker 向 D Scheduler 查布局。Scheduler 返回的布局来自本端 Worker，包括 KV buffer 的基址和 block stride。stride 是相邻 block 起始地址之间的字节距离。</p>
 <figure class="wide-timeline">
-  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Pull 查询并复用 P 的 KV 布局"><a href="assets/35-reuse-remote-kv-layout.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/35-reuse-remote-kv-layout.svg" width="1157" height="466" alt="D Worker 向 remote_host 和 remote_port 指定的 P Scheduler 查询布局，并缓存 P Worker 的 KV buffer 基址和 block stride。在同一个 KV buffer 中，读 b13 和 b24 复用相同的基址和 stride，各自计算起始地址。KV 数据来自 P Worker。" loading="lazy"></a></div>
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Pull 查询并复用 P 的 KV 布局"><a href="assets/35-reuse-remote-kv-layout.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/35-reuse-remote-kv-layout.svg" width="1157" height="466" alt="D Worker 向 remote_host 和 remote_port 指定的 P Scheduler 查询布局，并缓存 P Worker 的 KV buffer 基址和 block stride。在同一个 KV buffer 中，读 block 13 和 block 24 复用相同的基址和 stride，各自计算起始地址。KV 数据来自 P Worker。" loading="lazy"></a></div>
   <figcaption>以 Pull 为例，D Worker 向 P Scheduler 查布局，KV 数据由 P Worker 传到 D Worker。 <span class="pan-note">窄屏可横滑</span></figcaption>
 </figure>
-<p>图中 D Worker 第一次读 P 的 <code>b13</code> 时查到布局并缓存起来。再读同一个 KV buffer 的 <code>b24</code> 时，D 用存下来的基址和 stride，把 <code>24 × stride</code> 加到基址上得到 READ 的起始地址。Push 时，P Worker 缓存 D 的布局，用它为后续 WRITE 算目标地址。</p>
+<p>图中 D Worker 第一次读 P 的 <code>block 13</code> 时查到布局并缓存起来。再读同一个 KV buffer 的 <code>block 24</code> 时，D 用存下来的基址和 stride，把 <code>24 × stride</code> 加到基址上得到 READ 的起始地址。Push 时，P Worker 缓存 D 的布局，用它为后续 WRITE 算目标地址。</p>
 <p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L500-L518">P Scheduler 提供布局</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1496-L1526">D Worker 查询和缓存</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_worker.py#L518-L538">P Worker 查询和缓存</a></p>
 
 <h2 id="resume">D 什么时候可以继续 decode？</h2>
-<p>D 为缺少的 KV 分配好 block 后，请求进入 <code>WAITING_FOR_REMOTE_KVS</code>。以图里的 <code>b41</code>、<code>b42</code> 为例，这两个 block 已有位置，Scheduler 还要等 Worker 确认 KV 已经到达。</p>
+<p>D 为缺少的 KV 分配好 block 后，请求进入 <code>WAITING_FOR_REMOTE_KVS</code>。以图里的 <code>block 41</code>、<code>block 42</code> 为例，这两个 block 已有位置，Scheduler 还要等 Worker 确认 KV 已经到达。</p>
 <figure class="wide-timeline">
   <div class="diagram-scroll" role="region" tabindex="0" aria-label="Pull 与 Push 的接收完成条件"><a href="assets/34-decode-ready.svg" target="_blank" rel="noopener" aria-label="放大查看当前图"><img src="assets/34-decode-ready.svg" width="1033" height="540" alt="D Scheduler 预留 block 后等待远端 KV。Pull 由 D Worker 读完，Push 由 D Worker 收齐所需的 DONE。两条路径都汇总成 finished_recving，Scheduler 恢复请求。" loading="lazy"></a></div>
   <figcaption>D Worker 先确认接收完成，D Scheduler 再恢复请求。 <span class="pan-note">窄屏可横滑</span></figcaption>
@@ -249,7 +250,7 @@ async def metaserver(request: Request):
 
 <h3 id="scheduler-resume">Scheduler 怎么恢复等待 KV 的请求？</h3>
 <p>D Scheduler 在 <code>update_from_output()</code> 中接收汇总后的 <code>finished_recving</code>，把完成接收的请求 ID 记下来。下一轮 <code>schedule()</code> 从等待队列取出请求时，会先检查这份完成记录。</p>
-<p><code>b41</code> 和 <code>b42</code> 里的 KV 到齐后，<code>_update_waiting_for_remote_kv()</code> 把收到的 block 记进 D 的缓存，并确定下一次从哪个 token 开始算。做完这一步，例子里的请求回到 <code>WAITING</code>，D Scheduler 就可以继续调度它。</p>
+<p><code>block 41</code> 和 <code>block 42</code> 里的 KV 到齐后，<code>_update_waiting_for_remote_kv()</code> 把收到的 block 记进 D 的缓存，并确定下一次从哪个 token 开始算。做完这一步，例子里的请求回到 <code>WAITING</code>，D Scheduler 就可以继续调度它。</p>
 <pre><code class="language-python">def update_from_output(
     self,
     scheduler_output: SchedulerOutput,
