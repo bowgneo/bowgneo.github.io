@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="从 SchedulerOutput 到 Worker 内部的 start_load_kv()，梳理 vLLM 如何调度异步 KV 接收，以及接收完成后如何恢复计算。">
+  <title>异步 KV 接收与请求调度 · MooncakeConnectorV2</title>
+<style>
+:root{color-scheme:light;--ink:#24384b;--muted:#677887;--line:#dce4e9;--blue:#265f93;--paper:#fffefa}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.95 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}header{max-width:820px;margin:auto;padding:28px 28px 18px;display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);font-size:13px}.brand{color:var(--ink);font-weight:650}.series-nav{max-width:820px;margin:26px auto 0;padding:0 28px;font-size:14px}.series-nav ol{margin:0;padding-left:1.5em}.series-nav li{margin:5px 0}.series-nav a{color:var(--muted)}.series-nav a[aria-current=page]{color:var(--blue);font-weight:650}main{min-width:0}.article{max-width:820px;margin:36px auto 0;padding:0 28px}h1{font-size:33px;line-height:1.5;letter-spacing:-.035em;margin:0 0 30px;font-weight:720}h2{font-size:24px;line-height:1.65;margin:50px 0 18px;font-weight:680}h3{font-size:20px;line-height:1.65;margin-top:28px}p{margin:17px 0}strong{font-weight:650}code{font:.84em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;background:#edf2f5;border-radius:3px;padding:2px 4px}pre{overflow:auto;background:#edf2f5;border-left:3px solid #b4c9d9;padding:18px 20px;font-size:14px;line-height:1.8}pre code{font-size:inherit;line-height:inherit;background:none;padding:0;overflow-wrap:normal}figure{width:100%;margin:32px 0}figure>a{display:block;border:1px solid var(--line);border-radius:7px;overflow:hidden}figure img{display:block;width:100%;max-width:100%;height:auto}.table-wrap{overflow-x:auto;margin:24px 0}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7}th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}th{background:#edf2f5}ol,ul{padding-left:1.4em}li{margin:9px 0}.article article>ul:last-child{font-size:14px}.pagination{display:flex;justify-content:space-between;gap:25px;border-top:1px solid var(--line);margin-top:40px;padding-top:22px;font-size:14px}.pagination a{max-width:48%}.pagination .next{margin-left:auto;text-align:right}.downloads{margin:28px 0 44px;font-size:13px;color:var(--muted)}.downloads summary{cursor:pointer}.downloads a{display:inline-block;margin:5px 18px 5px 0}.landing{max-width:820px;margin:52px auto 0;padding:0 28px 40px}.landing h1{font-size:39px;margin-bottom:20px}.intro{max-width:740px;color:#52697c;margin-bottom:34px}.cards{padding:0;list-style:none;margin:0}.cards li{margin:0;border-top:1px solid var(--line);padding:30px 0}.chapter-number{font:13px/1.8 ui-monospace,monospace;color:var(--muted);display:block;margin-bottom:7px}.cards h2{font-size:24px;margin:0 0 11px;line-height:1.5}.cards p{font-size:16px;color:#617588;line-height:1.85;margin:0}.thumbnail{display:block;margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}.thumbnail img{display:block;width:100%;height:auto}
+.chapter-nav{margin:26px 0;padding:14px 18px;border:1px solid var(--line);border-radius:6px;font-size:14px;line-height:1.8}.chapter-nav summary{cursor:pointer;font-weight:600}.chapter-nav ol{margin:12px 0 0;padding-left:1.4em}.chapter-nav li{margin:8px 0}.chapter-nav a{color:var(--muted);overflow-wrap:anywhere}.chapter-nav a:hover,.chapter-nav a:focus-visible{color:var(--blue);text-decoration:underline}
+.version-note{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.8}
+@media(min-width:1320px){.article{position:relative}.chapter-nav{position:absolute;left:100%;top:0;bottom:0;width:220px;margin:0;padding:0;border:0;border-radius:0}.chapter-nav details{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;padding:0 12px 0 20px;border-left:1px solid var(--line)}}
+@media(max-width:650px){body{font-size:16px}header{padding:22px 20px 15px}.series-nav{padding:0 20px;margin-top:20px}.article{padding:0 20px;margin-top:29px}h1{font-size:27px}h2{font-size:22px;margin-top:38px}figure{margin:26px 0}pre{font-size:12px;padding:14px}.landing{margin-top:34px;padding:0 20px 30px}.landing h1{font-size:31px}.cards li{padding:26px 0}.cards h2{font-size:23px}.pagination{font-size:13px;gap:18px}}
+@media print{header,.series-nav,.chapter-nav,.pagination,.downloads{display:none}.article{max-width:none;margin:0;padding:0}body{font-size:10pt}h2{break-after:avoid}figure{width:100%;margin:20px 0;break-inside:avoid}}
+</style>
+  <style>
+  .article figcaption{color:var(--muted);font-size:14px;line-height:1.75;margin-top:8px}
+  #queue-owner,#queue-steps,#schedule-pass,#d-connector-handoff,#resume-budget{margin-bottom:12px}
+  #engine-step,#queue-code,#schedule-code,#worker-code,#resume-code{margin-top:10px}
+  #worker-receive{scroll-margin-top:3rem}
+  .article p code,.article td code{word-break:normal}
+  .article .block-name{white-space:nowrap}
+  .sources{color:var(--muted);font-size:14px}
+  .diagram-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:7px;background:#fff}
+  .diagram-scroll a{display:block}
+  .pan-note{display:none}
+  @media(max-width:650px){.wide-timeline img{min-width:650px}.pan-note{display:inline}}
+  </style>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-ascend-mooncake-pd/02-async-kv-scheduling.html">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
+  <script src="../../assets/theme.js?v=appearance-switch"></script>
+  <script src="../../assets/pageviews.js" defer></script>
+  <link rel="stylesheet" href="../../assets/code-format.css">
+  <script src="../../assets/prism.min.js" data-manual defer></script>
+  <script src="../../assets/code-format.js" defer></script>
+</head>
+<body>
+<header><nav aria-label="站点导航"><a class="brand" href="../../">grant</a> <span aria-hidden="true">/</span> <a href="index.html">系列目录</a></nav></header>
+<main class="article" id="main">
+<article>
+<h1>异步 KV 接收与请求调度</h1>
+<aside class="chapter-nav"><details open><summary>章节导航</summary><nav aria-label="本篇章节"><ol>
+  <li><a href="#schedule-order">从 Scheduler 到 Worker</a></li>
+  <li><a href="#queue-routing">调度顺序与 token 预算</a></li>
+  <li><a href="#local-prefix">本地前缀与远端接收范围</a></li>
+  <li><a href="#reserve-progress">分配 block 与生成传输元数据</a></li>
+  <li><a href="#kv-queue-flow">异步接收期间的请求流转</a></li>
+  <li><a href="#worker-receive">Worker 内部的 KV 加载时序</a></li>
+  <li><a href="#scheduler-output">跨 rank 汇总接收结果</a></li>
+  <li><a href="#resume-a">恢复计算与 token 预算</a></li>
+</ol></nav></details></aside>
+<p class="version-note">vLLM Ascend 0.34 · MooncakeConnectorV2</p>
+<h2 id="schedule-order">从 Scheduler 到 Worker</h2>
+<p>Prefill 实例（P）和 Decode 实例（D）各自运行 Scheduler，使用同一套调度逻辑。对于需要异步接收 KV 的请求，Scheduler 先预留 block，等 KV 到齐后再安排这条请求参与计算。</p>
+<p>每轮调度的结果都保存在 <code>SchedulerOutput</code> 中。<code>num_scheduled_tokens</code> 记录每条请求本轮要计算多少个 token，<code>kv_connector_metadata</code> 则告诉 Worker 本轮有哪些 KV 传输任务。</p>
+<p>在多进程模式下，<code>EngineCore</code> 调用 <code>MultiprocExecutor.execute_model()</code>，把 <code>SchedulerOutput</code> 发给各个 Worker。即使本轮没有 token 要计算，Worker 也能根据 <code>kv_connector_metadata</code> <a href="#worker-receive">接收远端 KV</a>。</p>
+<figure class="wide-timeline" id="queue-owner">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="图解"><a href="assets/67-d-queue-owner.svg" target="_blank" rel="noopener" aria-label="放大查看图"><img src="assets/67-d-queue-owner.svg" width="1054" height="721" alt="EngineCore 调用 Scheduler.schedule，再由 MultiprocExecutor 分发 execute_model。Worker 在本地运行 Model Runner 和 Connector，Executor 汇总返回结果。" loading="eager"></a></div>
+  <figcaption>虚线右侧是 Worker 进程。左侧的 Scheduler 和 Executor 都由 EngineCore 管理。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="engine-step"><code class="language-python">class EngineCore:
+    ...
+    def step(self) -&gt; tuple[dict[int, EngineCoreOutputs], bool]:
+        ...
+        scheduler_output = self.scheduler.schedule(self._should_throttle_prefills())
+        future = self.model_executor.execute_model(scheduler_output, non_block=True)
+        ...
+        model_output = self._wait_for_output(future)
+        ...
+        engine_core_outputs = self.scheduler.update_from_output(
+            scheduler_output, model_output
+        )
+        ...
+
+class MultiprocExecutor(Executor):
+    ...
+    def execute_model(
+        self, scheduler_output: SchedulerOutput, non_block: bool = False
+    ) -&gt; ModelRunnerOutput | None | Future[ModelRunnerOutput | None]:
+        return self.collective_rpc(
+            "execute_model",
+            args=(scheduler_output,),
+            unique_reply_rank=self.output_rank,
+            non_block=non_block,
+            timeout=envs.VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS,
+            kv_output_aggregator=self.kv_output_aggregator,
+            ec_output_aggregator=self.ec_output_aggregator,
+        )</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L163-L201">EngineCore 初始化</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L713-L743">EngineCore.step()</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/executor/multiproc_executor.py#L430-L441">分发 execute_model</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/worker/worker.py#L962-L996">Worker 调用 Model Runner</a></p>
+<h2 id="queue-routing">调度顺序与 token 预算</h2>
+<p id="step-1"><code>token_budget</code> 表示本轮还能计算多少个 token。每轮开始时，Scheduler 先给 <code>running</code> 中的请求安排计算，按实际安排的 token 数扣减预算。</p>
+<p>默认配置下，如果 <code>running</code> 用完了本轮的 token 预算，或活跃请求数已达到 <code>max_num_seqs</code>，Scheduler 就不再调度新请求。否则，Scheduler 按以下顺序检查两条队列。</p>
+<ol>
+<li><strong>先检查 <code>kv_holding_waiting</code>。</strong>这里的请求已经持有 block。如果队首请求的 KV 已到齐，Scheduler 就可以恢复调度。否则，Scheduler 会把这条请求暂时移出队列，继续检查下一条。</li>
+<li><strong><code>kv_holding_waiting</code> 为空时，再看 <code>waiting</code> 的队首。</strong>新请求默认排在这里。Scheduler 先查本地前缀缓存，确定还需要从远端接收多少 KV，再分配 block。</li>
+</ol>
+<p>新请求一旦分不到 block，本轮扫描就可能提前结束。把已有 block 的请求排在前面，能让已经收齐 KV 的请求优先恢复计算。</p>
+<figure class="wide-timeline" id="queue-steps">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="默认调度顺序"><a href="assets/63-d-queue-steps.svg" target="_blank" rel="noopener" aria-label="放大查看图"><img src="assets/63-d-queue-steps.svg" width="1041" height="763" alt="Scheduler 先调度 running。预算和活跃请求数允许时，优先检查 kv_holding_waiting，暂时移出 KV 未到齐的请求。队列为空时再查看 waiting 的队首。" loading="eager"></a></div>
+  <figcaption>本轮跳过的请求会在<a href="#kv-queue-flow">选完请求后回到 <code>kv_holding_waiting</code></a>。Scheduler 无需等这些请求收齐 KV，就可以检查 <code>waiting</code>。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="queue-code"><code class="language-python">def schedule(self, throttle_prefills: bool = False) -&gt; SchedulerOutput:
+    ...
+    token_budget = self.max_num_scheduled_tokens
+    ...
+    # 先调度 running 中的请求，按本轮安排的 token 数扣减预算
+    req_index = 0
+    while req_index &lt; len(self.running) and token_budget &gt; 0:
+        ...
+        num_scheduled_tokens[request_id] = num_new_tokens
+        token_budget -= num_new_tokens
+        ...
+        req_index += 1
+    ...
+
+    # 调度完 running 后，每次选队列前都要检查预算和活跃请求数
+    while True:
+        num_running = len(self.running) + self.num_waiting_for_streaming_input
+        # max_num_active_reqs 默认取 max_num_seqs
+        loads_only = (
+            num_running &gt;= self.max_num_active_reqs or token_budget &lt;= 0
+        )
+        if not loads_only:
+            # 优先检查已经持有 block 的请求
+            request_queue = self.kv_holding_waiting
+            if not request_queue and self._pause_state == PauseState.UNPAUSED:
+                # 默认返回 waiting 队列
+                request_queue = self._next_waiting_queue(take_async_kv)
+        ...
+        # 只查看队首，请求仍在队列中
+        request = request_queue.peek_request()
+        request_id = request.request_id
+
+        ready_to_schedule = self._handle_blocked_waiting_request(request)
+        if not ready_to_schedule:
+            # 例如远端 KV 尚未到齐，暂时移出队首请求，回到循环开头重新选队列
+            skip_request(request_queue)
+            continue
+        ...</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L128-L141">计算预算与活跃请求上限</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L229-L238">队列优先级</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L809-L814">调度 running</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1012-L1020">扣减预算</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1090-L1121">选择队列与跳过尚未就绪的请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L2830-L2835">默认返回 waiting</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1516-L1523">分配失败时结束扫描</a></p>
+<h2 id="local-prefix">本地前缀与远端接收范围</h2>
+<p id="step-2"><span id="d-local-prefix"></span>首次调度时，Scheduler 先向 KV cache manager 查询本地命中长度，再将它对齐到 block 边界，交给 Connector。MooncakeConnectorV2 根据请求里的 <code>kv_transfer_params</code> 判断是否需要接收 KV。对于 <code>do_remote_prefill=True</code> 的请求，<strong>接收起点由本地命中长度决定。</strong></p>
+<p>在 Full Attention 下，假设 prompt 有 192 个 token，<code>block_size=64</code>。前 64 个 token 的 KV 已经缓存在 D 的 <code>block 3</code> 中，余下 128 个 token 需要从 P 传输。P 和 D 各自分配 block，按 token 位置就能确定源 block 和目标 block 的对应关系。</p>
+<figure class="wide-timeline" id="pair-blocks">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="图解"><a href="assets/64-d-blocks.svg" target="_blank" rel="noopener" aria-label="放大查看图"><img src="assets/64-d-blocks.svg" width="1002" height="485" alt="前 64 个 token 复用 block 3，余下两段分别从 P 的 block 13、24 传输到 D 的 block 41、42。" loading="eager"></a></div>
+  <figcaption>第一个 block 在本地命中，<code>get_num_new_matched_tokens()</code> 返回 <code>(128, True)</code>，表示异步接收余下 128 个 token 的 KV。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="match-code"><code class="language-python"># MooncakeBaseConnectorScheduler
+def get_num_new_matched_tokens(
+    self, request: "Request", num_computed_tokens: int
+) -&gt; tuple[int | None, bool]:
+    params = request.kv_transfer_params
+    ...
+    if params is not None and params.get("do_remote_prefill"):
+        token_ids = request.prompt_token_ids or []
+        actual = self._state_prefill_token_count(len(token_ids))
+        params["num_computed_tokens"] = num_computed_tokens
+        count = max(actual - num_computed_tokens, 0)
+        if count &gt; 0:
+            return count, True
+    return 0, False</code></pre>
+<p id="reserve-blocks">这里 P 提供完整 prompt 的 KV。MooncakeConnectorV2 将本地命中长度记入 <code>kv_transfer_params["num_computed_tokens"]</code>。Pull 模式下，接收方据此跳过已经命中的前缀。Push 模式下，接收方通过 proxy 把起点和目标 block ID 交给发送方，由发送方选出每层要写入的 block。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1149-L1181">本地命中与 block 对齐</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py#L123-L125">转入 Connector 的调度逻辑</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L530-L534">交接长度</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L581-L600">计算接收范围</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_scheduler.py#L109-L135">Push 上报目标 block</a></p>
+<h2 id="reserve-progress">分配 block 与生成传输元数据</h2>
+<p id="d-block-allocation">本轮调度完 <code>running</code> 后，Scheduler 还有 token 预算，活跃请求数也未达到上限。此时 <code>kv_holding_waiting</code> 为空，Scheduler 开始处理 <code>waiting</code> 队首的新请求。</p>
+<p>这条请求需要异步接收 128 个 token 的 KV。Scheduler 将本轮为它计算的 token 数设为 0，调用 <code>allocate_slots()</code> 分配 <code>block 41</code> 和 <code>block 42</code>。</p>
+<p id="step-3">此时两个 block 已分配，KV 还没写入，<strong>这条请求暂时无法参与 forward</strong>。Scheduler 通过 <code>update_state_after_alloc()</code> 向 Connector 登记接收信息，将请求标记为 <code>WAITING_FOR_REMOTE_KVS</code>，随后继续处理 <code>waiting</code> 中的下一条请求。</p>
+<p>本轮选完请求后，Scheduler 将这条请求加入 <code>kv_holding_waiting</code>，再通过 <code>build_connector_meta()</code> 汇总本轮的 KV 传输任务，随 <code>SchedulerOutput</code> 交给 Worker。</p>
+<figure class="wide-timeline" id="schedule-pass">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="调度 waiting 队首的新请求"><a href="assets/68-d-step-budget.svg" target="_blank" rel="noopener" aria-label="放大查看调度时序"><img src="assets/68-d-step-budget.svg" width="1055" height="879" alt="调度完 running 后，Scheduler 检查 waiting 队首的新请求。本地命中 block 3，新分配 block 41 和 42。Scheduler 将三个 block 和待接收的 token 数 128 交给 Connector。" loading="eager"></a></div>
+  <figcaption><code>update_state_after_alloc()</code> 拿到这条请求的全部 block。D 复用 <code>block 3</code>，只需将远端 KV 写入 <code>block 41</code> 和 <code>block 42</code>。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="schedule-code"><code class="language-python">def schedule(self, throttle_prefills: bool = False) -&gt; SchedulerOutput:
+    ...
+    # 本轮已调度完 running，接下来逐个检查队首请求
+    while True:
+        ...
+        # 本例中 kv_holding_waiting 为空，选中的是 waiting 队列
+        request = request_queue.peek_request()
+        request_id = request.request_id
+        ...
+        # 首次调度，按本地命中长度确定远端接收范围
+        if request.num_computed_tokens == 0:
+            ...
+            (
+                new_computed_blocks, num_new_local_computed_tokens,
+                request.shared_prefix_boundary, hit_diverged,
+            ) = self._get_local_prefix_cache_hit(request, max_cache_hit_length)
+            ...
+            ext_tokens, load_kv_async = self.connector.get_num_new_matched_tokens(
+                request, block_aligned_local
+            )
+            ...
+        if load_kv_async:
+            ...
+            num_new_tokens = 0
+        ...
+        new_blocks = self.kv_cache_manager.allocate_slots(
+            request, num_tokens_past_hit,  # 异步接收时为 0
+            num_new_computed_tokens=num_new_local_computed_tokens,
+            new_computed_blocks=new_computed_blocks,
+            num_lookahead_tokens=effective_lookahead_tokens,
+            num_external_computed_tokens=num_external_computed_tokens,
+            delay_cache_blocks=load_kv_async,
+            # ...
+        )
+        ...
+        # 这条请求持有 block 3、41、42，还需接收 128 个 token 的 KV
+        self.connector.update_state_after_alloc(
+            request, self.kv_cache_manager.get_blocks(request_id),
+            num_external_computed_tokens,
+        )
+        ...
+        if load_kv_async:
+            request.status = RequestStatus.WAITING_FOR_REMOTE_KVS
+            request.num_computed_tokens = num_computed_tokens
+            ...
+            # 暂时移出 waiting，继续检查下一条请求
+            skip_request(request_queue)
+            continue
+        ...
+    ...
+    # 选完本轮请求后，汇总 KV 传输任务
+    if self.connector is not None:
+        <span id="step-6">meta = self._build_kv_connector_meta(self.connector, scheduler_output)</span>
+        scheduler_output.kv_connector_metadata = meta
+    ...</code></pre>
+<p id="step-4"><strong>预留空间后，Scheduler 已经把计划接收的部分计入 <code>request.num_computed_tokens</code>。</strong> 因此，判断 KV 能否使用还要看请求状态。<code>WAITING_FOR_REMOTE_KVS</code> 阻止当前请求提前参与 forward，<code>delay_cache_blocks=True</code> 则推迟登记前缀缓存，避免其他请求复用尚未写完的 block。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1149-L1181">本地前缀与远端匹配</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1255-L1259">计算覆盖范围</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1336-L1339">异步加载的计算量</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1494-L1548">分配 block 并通知 Connector</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/kv_cache_manager.py#L632-L646">延迟登记缓存</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1576-L1607">更新状态</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1806-L1843">生成传输元数据</a></p>
+<h2 id="kv-queue-flow">异步接收期间的请求流转</h2>
+<p>同一轮调度中，Scheduler 既要检查已分配 block 的请求是否收齐了 KV，也可能为新请求分配 block。为了继续检查下一条请求，<code>skip_request()</code> 会把暂时无法执行的请求移出队首，<strong>按来源队列分开暂存</strong>。</p>
+<figure class="wide-timeline" id="kv-queue-diagram">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="一轮调度中请求的来源和去向"><a href="assets/72-kv-request-queues.svg" target="_blank" rel="noopener" aria-label="放大查看请求流转图"><img src="assets/72-kv-request-queues.svg" width="1066" height="727" alt="同一轮调度中，kv_holding_waiting 里已收齐 KV 且资源充足的请求进入 running，其余等待远端 KV 的请求暂存于 step_skipped_kv_holding，随后按原顺序放回 kv_holding_waiting 的队首。waiting 中刚为异步接收分配好 block 的请求暂存于 step_started_kv_loads，随后加入 kv_holding_waiting 队尾。" loading="lazy"></a></div>
+  <figcaption>黄色框表示本轮的临时存储。已收齐 KV 且通过资源检查的请求直接进入 <code>running</code>。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<ul>
+<li><code>kv_holding_waiting</code> 中<strong>尚未收齐 KV 的请求</strong>暂存在 <code>step_skipped_kv_holding</code> 中。选完本轮请求后，Scheduler 把它们按原顺序放回 <code>kv_holding_waiting</code> 的队首。</li>
+<li><code>waiting</code> 中<strong>需要异步接收 KV 的新请求</strong>分配到 block 后，暂存在 <code>step_started_kv_loads</code> 中。Scheduler 最后将它们追加到 <code>kv_holding_waiting</code> 的队尾。</li>
+</ul>
+<pre id="kv-queue-code"><code class="language-python">def schedule(self, throttle_prefills: bool = False) -&gt; SchedulerOutput:
+    ...
+    step_skipped_kv_holding: deque[Request] = deque()
+    ...
+    step_started_kv_loads: list[Request] = []
+
+    def skip_request(from_queue: RequestQueue) -&gt; None:
+        request_to_skip = from_queue.pop_request()
+        ...
+        holds_blocks = self._holds_kv_blocks(request_to_skip)
+        if holds_blocks and from_queue is not self.kv_holding_waiting:
+            # 来自 waiting，本轮刚分配了接收 KV 的 block
+            step_started_kv_loads.append(request_to_skip)
+        elif holds_blocks:
+            # 来自 kv_holding_waiting，尚未收齐 KV
+            step_skipped_kv_holding.appendleft(request_to_skip)
+        ...
+
+    ...
+    # 选完本轮请求，先恢复原有顺序，再追加新请求
+    if step_skipped_kv_holding:
+        self.kv_holding_waiting.prepend_requests(step_skipped_kv_holding)
+    <span id="step-5">for request in step_started_kv_loads:</span>
+        self.kv_holding_waiting.add_request(request)
+    ...</code></pre>
+<p id="fcfs-queue-order">假设请求 1、2、3 都还没收齐 KV。Scheduler 依次跳过这三条请求，每次都用 <code>appendleft()</code> 把当前请求插到 <code>step_skipped_kv_holding</code> 的队首，暂存顺序变为 <strong class="block-name">3、2、1</strong>。</p>
+<figure class="wide-timeline" id="fcfs-order-diagram">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="FCFS 下跳过和放回请求的顺序"><a href="assets/73-fcfs-queue-order.svg" target="_blank" rel="noopener" aria-label="放大查看队列快照"><img src="assets/73-fcfs-queue-order.svg" width="990" height="710" alt="每行左侧为队首。依次跳过请求 1、2、3 后，临时队列从 1 变为 2、1，再变为 3、2、1。逐条放回 kv_holding_waiting 队首时，顺序从 3 变为 2、3，最终恢复为 1、2、3。" loading="lazy"></a></div>
+  <figcaption>左侧为队首。最后三行展示一次 <code>prepend_requests()</code> 调用中队列的变化。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<p>在默认的先到先服务（FCFS）策略下，<code>prepend_requests()</code> 按 3、2、1 的顺序把请求逐条插回 <code>kv_holding_waiting</code> 的队首。请求 1 最后插入，排在最前面，队列顺序恢复为 <strong class="block-name">1、2、3</strong>。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1070-L1087">两种临时存储与 skip_request()</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1115-L1121">跳过尚未就绪的请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1576-L1611">安排异步接收或加入 running</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1675-L1679">恢复队列顺序</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/request_queue.py#L75-L103">FCFS 的队首和队尾操作</a></p>
+<h2 id="worker-receive">Worker 内部的 KV 加载时序</h2>
+<p id="pd-kv-config">P 和 D 启动时都通过 <code>--kv-transfer-config</code> 指定 <code>MooncakeConnectorV2</code>。下面是 <a href="01-pull-push.html#pull-proxy-command">Pull 模式</a>下两端的配置示例。</p>
+<pre id="pd-kv-config-code"><code class="language-bash"># Prefill（P）
+--kv-transfer-config '{
+  "kv_connector": "MooncakeConnectorV2",
+  "kv_role": "kv_producer",
+  "kv_connector_extra_config": {"use_layerwise": false}
+}'
+
+# Decode（D）
+--kv-transfer-config '{
+  "kv_connector": "MooncakeConnectorV2",
+  "kv_role": "kv_consumer",
+  "kv_connector_extra_config": {"use_layerwise": false}
+}'</code></pre>
+<p><code>kv_role</code> 决定哪一端提供 KV、哪一端接收 KV。切换到 <a href="01-pull-push.html#push-proxy-command">Push 模式</a>时，P 和 D 的角色不变，两端都将 <code>use_layerwise</code> 设为 <code>true</code>。</p>
+<p>在 D 端，Scheduler 和每个 Worker 都有自己的 Mooncake Connector 实例。它们的 <code>kv_role</code> 都是 <code>kv_consumer</code>，分工由 <code>KVConnectorRole</code> 决定。</p>
+<ul>
+<li><strong>Scheduler 侧的 Connector</strong>（<code>KVConnectorRole.SCHEDULER</code>）记录每条请求需要接收的 KV 范围和目标 block。Scheduler 将 <code>build_connector_meta()</code> 返回的元数据写入 <code>SchedulerOutput.kv_connector_metadata</code>。</li>
+<li><strong>Worker 侧的 Connector</strong>（<code>KVConnectorRole.WORKER</code>）根据这份元数据安排接收。Pull 模式下，D 的接收线程从 P 读取 KV。Push 模式下，P 的发送线程把 KV 写入 D 的目标 block，D 端的 Connector 负责收集各个 P rank 发来的 DONE。</li>
+</ul>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/launch_single_node_pd.py#L295-L325">P 和 D 的 kv_role</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py#L345-L367">MooncakeConnectorV2 选择 Pull 或 Push</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L172-L181">创建 Scheduler 侧 Connector</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_transfer_state.py#L79-L91">创建 Worker 侧 Connector</a></p>
+<p><code>NPUWorker.execute_model()</code> 将 <code>SchedulerOutput</code> 交给 Model Runner V2。这条请求本轮要计算的 token 数为 0，但 D 仍需把后 128 个 token 的 KV 接收到 <code>block 41</code> 和 <code>block 42</code> 中。</p>
+<p>其他请求的计算不依赖这批 KV。Worker 可以先记下接收范围和目标 block，等其他请求的 forward 结束后再启动异步接收。<strong>如果整轮都没有 token 要计算，Worker 就跳过 forward，直接启动接收。</strong></p>
+<figure class="wide-timeline" id="worker-load">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Worker 异步加载时序"><a href="assets/70-worker-load.svg" target="_blank" rel="noopener" aria-label="放大查看异步加载时序"><img src="assets/70-worker-load.svg" width="1100" height="1018" alt="no_forward() 依次调用 pre_forward()、finish_forward() 和 post_forward()。pre_forward() 内部调用 bind_connector_metadata()。本轮只有异步加载，post_forward() 内部调用 _start_load_kv()，再由它调用 Mooncake 的 start_load_kv()。" loading="eager"></a></div>
+  <figcaption>图中本轮只需异步接收 KV。若本轮计算依赖待加载的 KV，Worker 必须在 forward 前启动同步加载。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="worker-code"><code class="language-python"># Worker · ActiveKVConnector
+def no_forward(self, scheduler_output: "SchedulerOutput") -&gt; ModelRunnerOutput:
+    ...
+    self.pre_forward(scheduler_output)
+    self.finish_forward()
+    finished_req_ids = scheduler_output.finished_req_ids
+    kv_connector_output = self.post_forward(finished_req_ids)
+    return ModelRunnerOutput.with_kv_conn_output_only(kv_connector_output)
+
+def pre_forward(
+    self,
+    scheduler_output: "SchedulerOutput",
+    input_batch: "InputBatch | None" = None,
+    attn_metadata: dict[str, Any] | None = None,
+) -&gt; None:
+    ...
+    kv_connector_metadata = scheduler_output.kv_connector_metadata
+    ...
+    self.kv_connector.bind_connector_metadata(kv_connector_metadata)
+    self._pending_load_kwargs = self._build_load_kwargs(
+        scheduler_output, input_batch, attn_metadata
+    )
+    if scheduler_output.has_sync_kv_loads:
+        self._start_load_kv()
+
+def post_forward(
+    self, finished_req_ids: set[str], defer_finalize: bool = False
+) -&gt; KVConnectorOutput | None:
+    ...
+    if self._pending_load_kwargs is not None:
+        self._start_load_kv()
+    ...
+
+def _start_load_kv(self) -&gt; None:
+    load_kwargs = self._pending_load_kwargs
+    ...
+    self._pending_load_kwargs = None
+    if is_forward_context_available():
+        self.kv_connector.start_load_kv(get_forward_context(), **load_kwargs)
+    else:
+        with set_forward_context(None, self.vllm_config):
+            self.kv_connector.start_load_kv(get_forward_context(), **load_kwargs)
+
+# KVConnectorBase_V1 · MooncakeBaseConnector 继承了这个方法
+def bind_connector_metadata(self, connector_metadata: KVConnectorMetadata) -&gt; None:
+    self._connector_metadata = connector_metadata
+
+# Worker · MooncakeBaseConnector
+def start_load_kv(self, forward_context: "ForwardContext", **kwargs: Any) -&gt; None:
+    ...
+    self.connector_worker.start_load_kv(self._connector_metadata)</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/worker/v2/model_runner.py#L825-L839">Ascend 调用上游 Model Runner</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/worker/gpu/model_runner.py#L1855-L1860">零计算量分支</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/worker/gpu/kv_connector.py#L62-L96">ActiveKVConnector 持有的 Connector 实例</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_connector/v1/base.py#L267-L278">bind_connector_metadata() 保存元数据</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/worker/gpu/kv_connector.py#L118-L150">启动加载</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/worker/gpu/kv_connector.py#L168-L176">no_forward()</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py#L221-L224">转入 Mooncake Worker</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1602-L1618">Pull 接收线程</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_worker.py#L425-L436">Push 接收状态</a></p>
+<h2 id="scheduler-output">跨 rank 汇总接收结果</h2>
+<p>每轮执行结束时，<strong>D 节点上的各个 Worker</strong> 通过 <code>get_transfer_results()</code> 查询本地接收进度。Pull 模式下，D Worker 需要从 P 读完所需的 KV。Push 模式下，D Worker 需要收齐负责写入的 P Worker 发来的 DONE。接收完成后，D Worker 通过 <code>KVConnectorOutput.finished_recving</code> 上报请求 ID。</p>
+<p>同一请求在不同 rank 上可能分多轮完成接收。<code>MultiprocExecutor</code> 通过 <code>KVOutputAggregator</code> 按请求 ID 汇总各个 rank 的结果。<strong>收齐该请求所需的结果后，<code>MultiprocExecutor</code> 才会将这个 ID 返回给 <code>EngineCore</code>。</strong></p>
+<figure class="wide-timeline" id="d-connector-handoff">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="D 节点的 KV 接收结果汇总时序"><a href="assets/66-d-resume.svg" target="_blank" rel="noopener" aria-label="放大查看接收结果汇总时序"><img src="assets/66-d-resume.svg" width="1044" height="781" alt="D 节点的 Worker 分别上报接收结果。MultiprocExecutor 通过 KVOutputAggregator 按请求汇总各 rank 的结果，EngineCore 再调用 Scheduler.update_from_output()。" loading="eager"></a></div>
+  <figcaption><code>EngineCore</code> 调用 <code>Scheduler.update_from_output()</code>，将汇总后的接收结果交给 Scheduler。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="result-code"><code class="language-python"># Scheduler
+def update_from_output(
+    self, scheduler_output: SchedulerOutput, model_runner_output: ModelRunnerOutput,
+) -&gt; dict[int, EngineCoreOutputs]:
+    ...
+    kv_connector_output = model_runner_output.kv_connector_output
+    ...
+    if kv_connector_output:
+        self._update_from_kv_xfer_finished(kv_connector_output)
+    ...
+
+def _update_from_kv_xfer_finished(self, kv_connector_output: KVConnectorOutput):
+    ...
+    for req_id in kv_connector_output.finished_recving or ():
+        ...
+        req = self.requests[req_id]
+        if req.status == RequestStatus.WAITING_FOR_REMOTE_KVS:
+            # 记录已结束接收的请求，后续调度时检查
+            self.finished_recving_kv_req_ids.add(req_id)
+            ...</code></pre>
+<p><code>finished_recving</code> 表示接收已经结束。传输失败时，Connector 还会把请求 ID 加入 <code>failed_recving</code>，Scheduler 需要根据实际有效的 KV 调整计算起点。下面只讨论接收成功的路径。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/worker/gpu/kv_connector.py#L145-L152">Worker 获取结果</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/push_worker.py#L1289-L1304">Push 按来源收集 DONE</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/executor/multiproc_executor.py#L493-L505">Executor 调用聚合器</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_connector/utils.py#L91-L142">按请求统计 rank</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L2647-L2649">处理连接器结果</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3718-L3726">记录请求 ID</a></p>
+<h2 id="resume-a">恢复计算与 token 预算</h2>
+<p>Scheduler 检查 <code>kv_holding_waiting</code> 队首的请求时，如果在 <code>finished_recving_kv_req_ids</code> 中还查不到请求 ID，就跳过这条请求，继续调度下一条。</p>
+<p>本例中，D 已缓存前 64 个 token 的 KV。从 P 收齐剩余 128 个 token 的 KV 后，Scheduler 将三个完整的 block 登记到前缀缓存。为了得到<a href="01-pull-push.html#first-output">采样首个输出 token</a> 所需的 logits，D 还要重新计算最后一个输入位置。因此，Scheduler 将 <code>num_computed_tokens</code> 从 192 调回 191。</p>
+<p>最后一个输入 token 已经有对应的槽位，<code>allocate_slots()</code> 可以复用原有的 block。Scheduler 将请求加入 <code>running</code>，<strong>本轮只扣除 1 个 token 的计算预算。</strong></p>
+<figure class="wide-timeline" id="resume-budget">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="KV 接收与计算预算"><a href="assets/69-d-next-budget.svg" target="_blank" rel="noopener" aria-label="放大查看调度时序"><img src="assets/69-d-next-budget.svg" width="1043" height="1139" alt="Scheduler 跳过尚未收齐 KV 的请求。接收成功后，Scheduler 登记 192 个 token 的 KV，安排 D 计算位置 191，扣除 1 个 token 的预算。" loading="eager"></a></div>
+  <figcaption><span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="resume-code"><code class="language-python">def schedule(self, throttle_prefills: bool = False) -&gt; SchedulerOutput:
+    ...
+    # 本轮已调度完 running，先检查 kv_holding_waiting
+    while True:
+        ...
+        # 查看队首请求，暂不出队
+        request = request_queue.peek_request()
+        request_id = request.request_id
+        ready_to_schedule = self._handle_blocked_waiting_request(request)
+        if not ready_to_schedule:
+            skip_request(request_queue)
+            continue
+        ...
+        new_blocks = self.kv_cache_manager.allocate_slots(
+            request, num_tokens_past_hit, ...
+        )
+        ...
+        # 本轮已能安排计算，将请求从 kv_holding_waiting 移到 running
+        request = request_queue.pop_request()
+        self.deferred_waiting.discard(request)
+        self.running.append(request)
+        ...
+        num_scheduled_tokens[request_id] = num_new_tokens
+        token_budget -= num_new_tokens
+        ...
+        request.status = RequestStatus.RUNNING
+        ...
+
+def _handle_blocked_waiting_request(self, request: Request) -&gt; bool:
+    if request.status == RequestStatus.WAITING_FOR_REMOTE_KVS:
+        request_id = request.request_id
+        if request_id not in self.finished_recving_kv_req_ids:
+            ...
+            return False
+        self._update_waiting_for_remote_kv(request)
+    ...
+    return True
+
+<span id="resume-remote-kv">def _update_waiting_for_remote_kv(self, request: Request) -&gt; None:</span>
+    ...
+    load_failed = request.request_id in self.failed_recving_kv_req_ids
+    if load_failed:
+        ...
+    else:
+        # 接收成功，按完整的 192 个 token 登记前缀缓存
+        self.kv_cache_manager.cache_blocks(request, request.num_computed_tokens)
+
+    ...
+    if ...:
+        ...
+    elif request.num_computed_tokens == request.num_tokens:
+        # 本例从最后一个输入 token（位置 191）开始 forward
+        request.num_computed_tokens = request.num_tokens - 1
+
+    self.finished_recving_kv_req_ids.remove(request.request_id)</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1076-L1087">暂存请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1115-L1121">检查队首状态</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3668-L3684">恢复调度</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3616-L3666">_update_waiting_for_remote_kv() 登记缓存并调整计算进度</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1301-L1308">沿用已有进度</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1494-L1516">检查容量</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1609-L1637">加入 running 与扣减预算</a></p>
+<nav class="pagination" aria-label="文章导航"><a rel="prev" href="01-pull-push.html">← 上一篇<br>P/D 分离中的 Pull 与 Push 模式</a><a class="next" href="index.html">系列目录</a></nav>
+</article></main>
+</body></html>
