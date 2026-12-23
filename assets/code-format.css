@@ -1,0 +1,43 @@
+/* Shared by course articles. Keep code readable before syntax highlighting. */
+main pre, main code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  font-variant-ligatures: none;
+}
+main :not(pre) > code { overflow-wrap: anywhere; }
+main pre {
+  --syntax-comment: #52657a;
+  --syntax-keyword: #823486;
+  --syntax-name: #175ba1;
+  --syntax-string: #126745;
+  --syntax-number: #9b4315;
+  --syntax-key: #884014;
+  max-width: 100%;
+  overflow-x: auto;
+  tab-size: 4;
+}
+main pre > code {
+  display: block;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  background: transparent;
+  padding: 0;
+}
+main pre .token.comment { color: var(--syntax-comment); }
+main pre :is(.keyword, .boolean, .constant, .null, .decorator) { color: var(--syntax-keyword); }
+main pre :is(.function, .class-name, .builtin, .parameter) { color: var(--syntax-name); }
+main pre :is(.string, .char, .string-interpolation) { color: var(--syntax-string); }
+main pre .number { color: var(--syntax-number); }
+main pre :is(.property, .assign-left, .environment) { color: var(--syntax-key); }
+@media screen {
+  [data-theme="dark"] main pre {
+    --syntax-comment: #b0bfd1;
+    --syntax-keyword: #efb0fb;
+    --syntax-name: #9ad0ff;
+    --syntax-string: #99e3bd;
+    --syntax-number: #ffb887;
+    --syntax-key: #ffc990;
+  }
+}

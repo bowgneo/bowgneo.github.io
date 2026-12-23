@@ -11,11 +11,14 @@
   <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
   <script src="../../assets/theme.js?v=appearance-switch"></script>
   <script src="/assets/pageviews.js" defer></script>
+  <link rel="stylesheet" href="../../assets/code-format.css">
+  <script src="../../assets/prism.min.js" data-manual defer></script>
+  <script src="../../assets/code-format.js" defer></script>
 </head><body><header><nav aria-label="站点导航"><a class="brand" href="../../">grant</a> <span aria-hidden="true">/</span> <a href="./">系列目录</a></nav></header><nav class="series-nav" aria-label="系列文章"><ol><li><a href="01-scheduler.html">Scheduler 与 KV Connector</a></li><li><a href="02-runner-v2.html">Model Runner V2 的 KV 加载与保存</a></li><li><a href="03-async-load.html" aria-current="page">P/D 分离中的 KV 交接</a></li><li><a href="04-save-and-reuse.html">AscendStore 的 KV 保存与复用</a></li></ol></nav><main class="article"><article><h1>vLLM 请求调度（三）：P/D 分离中的 KV 交接</h1><aside class="chapter-nav"><details open><summary>章节导航</summary><nav aria-label="本篇章节"><ol><li><a href="#section-1">request_finished_all_groups：P 端留下源 blocks</a></li><li><a href="#section-2">start_load_kv：D 端提交异步接收</a></li><li><a href="#section-3">update_connector_output：D 端确认接收，P 端回收</a></li></ol></nav></details></aside>
 <p>以 <code>MooncakePullConnector</code> 为例，D 端 Worker 向 P 发起 READ，把 KV 读入本地 blocks。<a href="https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py#L237-L251"><code>MooncakePullConnector</code></a></p>
 <p>P 端算完 prompt 后，proxy 把 <code>kv_transfer_params</code> 随请求转给 D。D 的接收线程据此找到 P 的源 blocks。接收结束后，D 的调度侧 Connector 再通知 P 归还这些 blocks。</p>
 <figure><a href="assets/13-pd-handoff.svg?v=935738086a44" target="_blank" aria-label="放大查看：proxy 转交请求与参数，D Worker 从 P 读取 KV，D 的调度侧 Connector 再通知 P"><img src="assets/13-pd-handoff.svg?v=935738086a44" alt="proxy 转交请求与参数，D Worker 从 P 读取 KV，D 的调度侧 Connector 再通知 P" loading="lazy"></a></figure>
-<h2 id="section-1">request_finished_all_groups：P 端留下源 blocks</h2>
+<h2 id="section-1"><code>request_finished_all_groups</code>：P 端留下源 blocks</h2>
 <p>proxy 将发给 P 的请求 payload 中的 <code>max_tokens</code> 改为 <code>1</code>。P 生成首个 token 后达到长度上限，Scheduler 调用 <code>request_finished_all_groups()</code>。<a href="https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py#L819-L835"><code>build_prefill_request(req_data)</code></a></p>
 <pre><code class="language-python">payload = req_data.copy()
 # ...
@@ -37,7 +40,7 @@ payload[&quot;min_tokens&quot;] = 1
     &quot;last_token_id&quot;: request.output_token_ids[-1],
 }
 </code></pre>
-<h2 id="section-2">start_load_kv：D 端提交异步接收</h2>
+<h2 id="section-2"><code>start_load_kv</code>：D 端提交异步接收</h2>
 <p>D 的 Scheduler 查完本地前缀，把命中的 token 数传给 Connector 的 <code>get_num_new_matched_tokens()</code>。请求带有 <code>do_remote_prefill=True</code> 时，Connector 用这个数算出还要从 P 读多少 KV。P 提供 512 个 prompt token 的 KV、D 命中前 128 个时，接口返回 <code>(384, True)</code>，表示异步接收剩余 384 个 token 对应的 KV。<a href="https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L579-L596"><code>MooncakePullConnectorScheduler.get_num_new_matched_tokens()</code></a></p>
 <figure><a href="assets/03-async-load.svg?v=c7b3f62b41dc" target="_blank" aria-label="放大查看：D 端 Connector 查询待接收的 token 数，Scheduler 分配 blocks，Worker 提交 READ"><img src="assets/03-async-load.svg?v=c7b3f62b41dc" alt="D 端 Connector 查询待接收的 token 数，Scheduler 分配 blocks，Worker 提交 READ" loading="lazy"></a></figure>
 <ol>
@@ -48,7 +51,7 @@ payload[&quot;min_tokens&quot;] = 1
 <p>接收线程用 P 的传输地址和 D 的目标地址调用 Transfer Engine。<code>batch_transfer_sync_read()</code> 要等这次 READ 结束，D 的 Scheduler 在这期间仍可安排其他请求。等待 KV 的这个请求在接收完成后才恢复调度。<a href="https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1384-L1415"><code>MooncakePullRecvingThread._execute_tp_transfer_bucket()</code></a></p>
 <pre><code class="language-python">ret = self.engine.batch_transfer_sync_read(session_id, src_list, dst_list, length_list)
 </code></pre>
-<h2 id="section-3">update_connector_output：D 端确认接收，P 端回收</h2>
+<h2 id="section-3"><code>update_connector_output</code>：D 端确认接收，P 端回收</h2>
 <p>D Worker 的 <code>get_transfer_results()</code> 返回本 rank 已结束的接收任务。D 的 <code>MultiprocExecutor</code> 在 EngineCore 进程里累计各 rank 的完成通知，等达到 Connector 要求的数量，再把请求 ID 放进交给 Scheduler 的 <code>finished_recving</code>。<a href="https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1602-L1608"><code>MooncakePullConnectorWorker.get_transfer_results()</code></a> · <a href="https://github.com/vllm-project/vllm/blob/v0.30.0/vllm/distributed/kv_transfer/kv_connector/utils.py#L66-L121"><code>KVOutputAggregator.aggregate()</code></a></p>
 <figure><a href="assets/11-rank-completion.svg?v=f3fb68448230" target="_blank" aria-label="放大查看：D 端调度侧 Connector 将确认交给发送线程，P 端监听线程记录确认，Scheduler 随后回收源 blocks"><img src="assets/11-rank-completion.svg?v=f3fb68448230" alt="D 端调度侧 Connector 将确认交给发送线程，P 端监听线程记录确认，Scheduler 随后回收源 blocks" loading="lazy"></a></figure>
 <h3>D 端调度侧 Connector 提交接收确认</h3>
