@@ -35,3 +35,7 @@ figcaption{font-size:13px;color:var(--muted);line-height:1.65;margin:10px 0}figc
 .landing .table-wrap { margin-block: 18px 32px; }
 th { white-space: nowrap; }
 @media(max-width:650px) { .series-nav ol { columns: 1; } }
+.article math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math;font-size:1.08em}
+.article .equation{margin:18px auto;padding:6px 0;overflow-x:auto;font-size:clamp(16px,3.5vw,20px)}
+.equation math[display=block]{width:max-content;min-width:100%;margin:0}
+.article #tp-layer-forward{max-width:480px}

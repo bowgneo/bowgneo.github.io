@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="从通信域和集合通信原语讲起，了解 vLLM Ascend 的 DP 部署、请求分发与状态同步。">
+  <meta name="description" content="从通信域和集合通信原语讲起，介绍 DP 的请求分发与状态同步，以及 TP 如何切分 Transformer 层的权重矩阵。">
   <title>vLLM Ascend 推理并行</title>
   <link rel="canonical" href="https://bowgneo.github.io/posts/ascend-parallel/">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
   <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a></nav></header>
   <main class="landing" id="main">
     <h1>vLLM Ascend 推理并行</h1>
-    <div class="intro"><p>从通信域和集合通信原语讲起，了解 vLLM Ascend 的 DP 部署、请求分发与状态同步。</p></div>
+    <div class="intro"><p>从通信域和集合通信原语讲起，介绍 DP 的请求分发与状态同步，以及 TP 如何切分 Transformer 层的权重矩阵。</p></div>
     <h2 id="chapters">系列文章</h2>
     <ol class="cards">
       <li>
@@ -43,6 +43,12 @@
         <h3><a href="04-dp-sync.html">MoE 推理中的 DP 同步与 Dummy Forward</a></h3>
         <p>只有一个 DP 实例收到请求时，其余三个 DP 实例如何参与前向？四个 EngineCore 何时一起回到空闲状态？</p>
         <a class="thumbnail" href="04-dp-sync.html" aria-label="阅读MoE 推理中的 DP 同步与 Dummy Forward"><img src="assets/dp-wave-counter.svg" alt="" loading="lazy"></a>
+      </li>
+      <li>
+        <span class="chapter-number">05</span>
+        <h3><a href="04-tp.html">一个 Transformer 层如何做张量并行（TP）？</a></h3>
+        <p>两张 NPU 如何分担自注意力和前馈网络的计算？为什么这一层要做两次 AllReduce？</p>
+        <a class="thumbnail" href="04-tp.html" aria-label="阅读一个 Transformer 层如何做张量并行（TP）？"><img src="assets/tp-layer-partition.svg" alt="" loading="lazy"></a>
       </li>
     </ol>
   </main>
