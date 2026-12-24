@@ -396,16 +396,22 @@ details[open] > summary .icon, .older[aria-expanded="true"] .icon { transform: r
   .road-entry p { display: block; }
   .road-entry p span { display: none; }
 }
-@media (max-width: 470px) {
+@media (max-width: 30rem) {
   .site-footer { gap: .92rem; font-size: .8rem; }
-  .site-header { gap: .7rem; }
-  .main-nav { gap: 1rem; }
+  .site-header { flex-wrap: wrap; gap: .7rem; margin-bottom: 2rem; }
+  .home-page .site-header { padding-bottom: .75rem; }
+  .site-tools { margin-left: auto; gap: .35rem; }
+  .main-nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    gap: .75rem;
+    font-size: .94rem;
+  }
 }
 @media (max-width: 374px) {
   .site-footer { gap: .65rem; font-size: .74rem; }
   body, .home-page { width: calc(100% - 2.2rem); }
-  .main-nav { gap: .7rem; font-size: .81rem; }
-  .site-tools .open-search, .site-tools .theme-switch { width: 1.9rem; }
   .site-name { font-size: 1.6rem; }
   .timeline a { grid-template-columns: 2.8rem minmax(0,1fr) auto; column-gap: .6rem; }
   .timeline small { font-size: .715rem; word-spacing: 0; }
