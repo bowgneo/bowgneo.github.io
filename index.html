@@ -3,125 +3,112 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="grant 的文章和笔记。">
-  <meta name="theme-color" content="#f7f9fc">
-  <title>grant</title>
+  <meta name="description" content="grant 的推理工程笔记。从源码理解 vLLM、vLLM Ascend 和 KV cache。">
+  <meta name="theme-color" content="#fdfdfa">
+  <title>grant · 推理工程笔记</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://bowgneo.github.io/">
-  <link rel="stylesheet" href="style.css?v=home-roadmap">
-  <link rel="stylesheet" href="assets/theme.css?v=appearance-switch">
-  <script src="assets/theme.js?v=appearance-switch"></script>
-  <script src="assets/search.js" defer></script>
-  <script src="assets/roadmap-summary.js" defer></script>
-  <script src="assets/pageviews.js?v=search-theme" defer></script>
+  <link rel="stylesheet" href="style.css?v=paper-4">
+  <link rel="stylesheet" href="assets/theme.css?v=paper-3">
+  <script src="assets/theme.js?v=paper-3"></script>
+  <script src="assets/search.js?v=paper-4" defer></script>
+  <script src="assets/pageviews.js?v=paper-4" defer></script>
+  <script src="assets/library.js?v=paper-4" defer></script>
 </head>
-<body class="homepage">
+<body class="home-page">
 <a class="skip-link" href="#main">跳到正文</a>
-<div class="site-top">
-  <header class="site-header">
-    <a class="site-name" href="index.html" aria-label="grant 首页"><img src="favicon.svg" alt="" width="32" height="32">grant</a>
-    <nav class="main-nav" aria-label="主导航">
-      <a href="index.html" aria-current="page">文章</a>
-      <a href="roadmap.html">Roadmap</a>
-      <a href="about.html">关于</a>
-      <a href="https://github.com/bowgneo">GitHub</a>
-    </nav>
-  </header>
-</div>
+<header class="site-header">
+  <a class="site-name" href="index.html" aria-label="grant 首页">grant<span>.</span></a>
+  <nav class="main-nav" aria-label="主导航">
+    <a href="index.html" aria-current="page">文章</a>
+    <a href="ai-daily/index.html">AI 早报</a>
+    <a href="about.html">关于</a>
+  </nav>
+  <div class="site-tools">
+    <button type="button" class="open-search" aria-label="搜索文章" title="搜索文章（/）" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+  </div>
+</header>
 <main class="home" id="main">
-  <h1>文章</h1>
-  <h2 class="column-heading updates-heading">站点动态</h2>
-  <a class="roadmap-card" href="roadmap.html">
-    <h2>Roadmap</h2>
-    <span aria-hidden="true">→</span>
-    <p class="roadmap-summary">查看系列进度</p>
-  </a>
-  <section class="series-section" aria-labelledby="series-title">
-    <div class="column-heading">
-      <h2 id="series-title">文章系列</h2>
-      <label class="article-search" hidden>
-        <span aria-hidden="true" class="search-icon"></span>
-        <input id="article-query" type="search" aria-label="搜索文章" placeholder="搜索文章…" autocomplete="off" enterkeyhint="search">
-      </label>
+  <h1 class="visually-hidden">grant 的推理工程笔记</h1>
+  <section class="library" aria-label="技术文章">
+    <div class="views" hidden>
+      <button type="button" aria-pressed="true" aria-controls="latest">最近文章</button>
+      <button type="button" aria-pressed="false" aria-controls="series">按系列</button>
     </div>
-    <div id="search-results" hidden>
-      <p class="search-status" role="status"></p>
-      <ul class="result-list"></ul>
+    <template id="figure">
+      <svg class="article-art" viewBox="0 0 72 56" aria-hidden="true" focusable="false"><use></use></svg>
+    </template>
+    <div id="latest" hidden>
+      <h2 class="latest-title">最近文章</h2>
+      <ol class="timeline"></ol>
+      <button type="button" class="older" aria-expanded="false" hidden>更早的文章 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     </div>
-    <div class="series-list">
-      <article class="series-card">
-        <div class="series-cover"><img src="posts/vllm-ascend-mooncake-pd/assets/31-proxy-request-and-kv-paths.svg" alt="请求经 proxy 转发，KV 在 P Worker 和 D Worker 之间传输"></div>
-        <div class="series-body">
-          <h3><a href="posts/vllm-ascend-mooncake-pd/index.html">vLLM Ascend P/D 分离</a></h3>
-          <p>从一次请求看 MooncakeConnectorV2 的 Pull 与 Push、异步 KV 接收和请求调度。</p>
-          <ul class="series-chapters">
-            <li><a href="posts/vllm-ascend-mooncake-pd/01-pull-push.html">P/D 分离中的 Pull 与 Push 模式</a></li>
-            <li><a href="posts/vllm-ascend-mooncake-pd/02-async-kv-scheduling.html">异步 KV 接收与请求调度</a></li>
-          </ul>
-          <a class="series-directory" href="posts/vllm-ascend-mooncake-pd/index.html">查看全部 2 篇</a>
-        </div>
-      </article>
-
-      <article class="series-card">
-        <div class="series-cover"><img src="posts/ascend-parallel/assets/comm-world-subgroup.svg" alt="默认进程组 WORLD 和由进程 0、2 组成的子组"></div>
-        <div class="series-body">
-          <h3><a href="posts/ascend-parallel/index.html">vLLM Ascend 推理并行</a></h3>
-          <p>从通信域和集合通信原语讲起，了解 vLLM Ascend 的 DP 部署、请求分发与状态同步。</p>
-          <ul class="series-chapters">
-            <li><a href="posts/ascend-parallel/01-groups.html">什么是通信域</a></li>
-            <li><a href="posts/ascend-parallel/02-collectives.html">集合通信原语</a></li>
-            <li><a href="posts/ascend-parallel/03-dp.html">DP 部署与请求分发</a></li>
-            <li><a href="posts/ascend-parallel/04-dp-sync.html">MoE 推理中的 DP 同步与 Dummy Forward</a></li>
-          </ul>
-          <a class="series-directory" href="posts/ascend-parallel/index.html">查看全部 4 篇</a>
-        </div>
-      </article>
-      <article class="series-card">
-        <div class="series-cover"><img src="posts/vllm-kv-cache-grouping/assets/19-page-retention.svg?v=65d4b350a6" alt="Full 和 SWA 保留的历史 block 对比"></div>
-        <div class="series-body">
-          <h3><a href="posts/vllm-kv-cache-grouping/index.html">vLLM KV cache 分组机制</a></h3>
-          <p>理解 Full 和 SWA 的缓存差异、<code>KVCacheSpec</code> 和 Worker 收集缓存规格的过程。</p>
-          <ul class="series-chapters">
-            <li><a href="posts/vllm-kv-cache-grouping/01-grouping-basics.html">为什么要给 KV cache 分组</a></li>
-            <li><a href="posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html">vLLM-Ascend 的 KV cache 分组</a></li>
-            <li><a href="posts/vllm-kv-cache-grouping/using-kv-cache-groups.html">从 KVCacheConfig 到 block table</a></li>
-          </ul>
-          <a class="series-directory" href="posts/vllm-kv-cache-grouping/index.html">查看系列目录</a>
-        </div>
-      </article>
-      <article class="series-card">
-        <div class="series-cover"><img src="posts/vllm-kv-connector-scheduling-flow/assets/27-schedule-sketch.svg" alt="Scheduler 查询命中并分配 KV blocks"></div>
-        <div class="series-body">
-          <h3><a href="posts/vllm-kv-connector-scheduling-flow/index.html">vLLM KV Connector 调度流程</a></h3>
-          <p>从 Scheduler 的命中查询与 block 分配，跟到 Worker 的 KV 加载、保存与交接。</p>
-          <ul class="series-chapters">
-            <li><a href="posts/vllm-kv-connector-scheduling-flow/01-scheduler.html">Scheduler 与 KV Connector</a></li>
-            <li><a href="posts/vllm-kv-connector-scheduling-flow/02-runner-v2.html">Model Runner V2 的 KV 加载与保存</a></li>
-            <li><a href="posts/vllm-kv-connector-scheduling-flow/03-async-load.html">P/D 分离中的 KV 交接</a></li>
-            <li><a href="posts/vllm-kv-connector-scheduling-flow/04-save-and-reuse.html">AscendStore 的 KV 保存与复用</a></li>
-          </ul>
-          <a class="series-directory" href="posts/vllm-kv-connector-scheduling-flow/index.html">查看全部 4 篇</a>
-        </div>
-      </article>
-    </div>
+    <section id="series" aria-label="文章系列">
+      <h2>文章系列</h2>
+      <details class="series-card">
+        <summary><span>vLLM Ascend P/D 分离</span><small>2 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <ol class="series-chapters">
+          <li><a href="posts/vllm-ascend-mooncake-pd/01-pull-push.html" data-date="2026-12-11" data-figure="exchange">P/D 分离中的 Pull 与 Push 模式</a></li>
+          <li><a href="posts/vllm-ascend-mooncake-pd/02-async-kv-scheduling.html" data-date="2026-12-23" data-figure="queue">异步 KV 接收与请求调度</a></li>
+        </ol>
+        <a class="directory" href="posts/vllm-ascend-mooncake-pd/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+      </details>
+      <details class="series-card">
+        <summary><span>vLLM Ascend 推理并行</span><small>4 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <ol class="series-chapters">
+          <li><a href="posts/ascend-parallel/01-groups.html" data-date="2026-12-01" data-figure="mesh">什么是通信域</a></li>
+          <li><a href="posts/ascend-parallel/02-collectives.html" data-date="2026-12-04" data-figure="collective">集合通信原语</a></li>
+          <li><a href="posts/ascend-parallel/03-dp.html" data-date="2026-12-07" data-figure="router">DP 部署与请求分发</a></li>
+          <li><a href="posts/ascend-parallel/04-dp-sync.html" data-date="2026-12-19" data-figure="parallel">MoE 推理中的 DP 同步与 Dummy Forward</a></li>
+        </ol>
+        <a class="directory" href="posts/ascend-parallel/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+      </details>
+      <details class="series-card">
+        <summary><span>vLLM KV cache 分组机制</span><small>3 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <ol class="series-chapters">
+          <li><a href="posts/vllm-kv-cache-grouping/01-grouping-basics.html" data-date="2026-11-23" data-figure="cache">为什么要给 KV cache 分组</a></li>
+          <li><a href="posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html" data-date="2026-11-29" data-figure="group">vLLM-Ascend 的 KV cache 分组</a></li>
+          <li><a href="posts/vllm-kv-cache-grouping/using-kv-cache-groups.html" data-date="2026-12-01" data-figure="table">从 KVCacheConfig 到 block table</a></li>
+        </ol>
+        <a class="directory" href="posts/vllm-kv-cache-grouping/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+      </details>
+      <details class="series-card" data-short-name="vLLM KV Connector">
+        <summary><span>vLLM KV Connector 调度流程</span><small>4 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <ol class="series-chapters">
+          <li><a href="posts/vllm-kv-connector-scheduling-flow/01-scheduler.html" data-date="2026-11-16" data-figure="schedule">Scheduler 与 KV Connector</a></li>
+          <li><a href="posts/vllm-kv-connector-scheduling-flow/02-runner-v2.html" data-date="2026-11-16" data-figure="runner">Model Runner V2 的 KV 加载与保存</a></li>
+          <li><a href="posts/vllm-kv-connector-scheduling-flow/03-async-load.html" data-date="2026-11-16" data-figure="transfer">P/D 分离中的 KV 交接</a></li>
+          <li><a href="posts/vllm-kv-connector-scheduling-flow/04-save-and-reuse.html" data-date="2026-11-16" data-figure="reuse">AscendStore 的 KV 保存与复用</a></li>
+        </ol>
+        <a class="directory" href="posts/vllm-kv-connector-scheduling-flow/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+      </details>
+    </section>
   </section>
-  <section class="site-count" aria-labelledby="visitor-title">
-    <h2 id="visitor-title">访客地图</h2>
-    <p class="pageview-total">全站累计浏览量 <output id="pageview-total" aria-live="polite">—</output></p>
-    <div class="visitor-map">
-      <div class="map-viewport" role="group" aria-label="地图视图">
-        <img src="assets/visitor-basemap.png" alt="世界地图" width="720" height="360">
+  <aside class="sidebar">
+    <section class="site-count" id="map" aria-labelledby="map-title">
+      <div class="map-heading">
+        <h2 id="map-title">访客地图</h2>
+        <p class="pageview-total" hidden>全站浏览量 <output id="pageview-total" aria-live="polite"></output></p>
       </div>
-      <span class="visitor-tooltip" hidden></span>
-    </div>
-    <div class="map-controls" role="group" aria-label="地图缩放" hidden>
-      <button type="button" class="zoom-out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
-      <output class="map-scale" aria-label="地图倍率">1×</output>
-      <button type="button" class="zoom-in" aria-label="放大地图" title="放大地图">+</button>
-      <button type="button" class="zoom-reset" disabled>复位</button>
-    </div>
-  </section>
+      <div class="visitor-map">
+        <div class="map-viewport" role="group" aria-label="地图视图">
+          <img src="assets/visitor-basemap.png" alt="世界地图" width="720" height="360">
+        </div>
+        <span class="visitor-tooltip" hidden></span>
+      </div>
+      <div class="map-controls" role="group" aria-label="地图缩放" hidden>
+        <button type="button" class="zoom-out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
+        <output class="map-scale" aria-label="地图倍率">1×</output>
+        <button type="button" class="zoom-in" aria-label="放大地图" title="放大地图">+</button>
+        <button type="button" class="zoom-reset" disabled>复位</button>
+      </div>
+    </section>
+  </aside>
 </main>
-<footer class="site-footer"><span>© 2026 grant</span><a href="https://github.com/bowgneo">GitHub</a></footer>
+<footer class="site-footer">
+  <span>© 2026 grant</span>
+  <a href="roadmap.html">Roadmap</a>
+  <a href="https://github.com/bowgneo">GitHub <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+</footer>
 </body>
 </html>

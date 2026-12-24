@@ -8,8 +8,8 @@
   <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/article.css?v=1f3442dd25">
-  <link rel="stylesheet" href="../../assets/theme.css?v=appearance-switch">
-  <script src="../../assets/theme.js?v=appearance-switch"></script>
+  <link rel="stylesheet" href="../../assets/theme.css?v=paper-3">
+  <script src="../../assets/theme.js?v=paper-3"></script>
   <script src="/assets/pageviews.js" defer></script>
   <link rel="stylesheet" href="../../assets/code-format.css">
   <script src="../../assets/prism.min.js" data-manual defer></script>
@@ -17,7 +17,7 @@
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
-  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="https://bowgneo.github.io/">grant</a><a href="index.html">系列目录</a></nav></header>
+  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a><a href="index.html">系列目录</a></nav></header>
   <main class="article" id="main"><article><h1>vLLM-Ascend 的 KV cache 分组</h1><aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol><li><a href="#kv-cache-structures">分组与配置的数据结构</a></li><li><a href="#section-1">EngineCore 汇总各 Worker 的缓存规格</a></li><li><a href="#section-2">vLLM-Ascend 为模型选择分组规则</a></li></ol></nav></details></aside><p class="version-note">vLLM releases/v0.33.0 · vLLM-Ascend releases/v0.33.0rc · Model Runner V2</p>
 <p>分组的输入是 Worker 返回的 cache entry。每条 entry 包含一个 <code>layer_name</code> 和对应的 <code>KVCacheSpec</code>。<a href="01-grouping-basics.html#section-4">Worker 怎样收集 spec</a></p>
 <h2 id="kv-cache-structures">分组与配置的数据结构</h2>

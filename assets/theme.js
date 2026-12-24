@@ -1,23 +1,27 @@
 (() => {
   const key = 'grant-theme';
+  const themes = { light: '浅色', warm: '暖色', dark: '深色' };
   const system = matchMedia('(prefers-color-scheme: dark)');
-  let override;
-  let button;
+  const root = document.documentElement;
   const meta = document.querySelector('meta[name="theme-color"]');
-  const lightColor = meta?.content;
-
-  function sync() {
-    try { override = localStorage.getItem(key); } catch { /* Keep the current choice for this page. */ }
-    apply();
-  }
+  let choice;
+  let picker;
 
   function apply() {
-    const dark = override === 'dark' || (override !== 'light' && system.matches);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    if (meta) meta.content = dark ? '#151b22' : lightColor;
-    if (button) {
-      button.title = button.ariaLabel = dark ? '切换到浅色模式' : '切换到深色模式';
+    const theme = Object.hasOwn(themes, choice) ? choice : system.matches ? 'dark' : 'light';
+    root.dataset.theme = theme;
+    if (meta) meta.content = getComputedStyle(root).getPropertyValue('--canvas').trim();
+    if (!picker) return;
+    const toggle = picker.querySelector('.theme-switch');
+    toggle.title = toggle.ariaLabel = '切换配色，当前为' + themes[theme];
+    for (const option of picker.querySelectorAll('[data-color]')) {
+      option.setAttribute('aria-pressed', String(option.dataset.color === theme));
     }
+  }
+
+  function sync() {
+    try { choice = localStorage.getItem(key); } catch { /* Keep this page's choice. */ }
+    apply();
   }
 
   sync();
@@ -28,21 +32,57 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
-    button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'theme-switch';
-    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path class="moon" d="M20 14a8.3 8.3 0 0 1-10-10A8.4 8.4 0 1 0 20 14Z"/>
-      <g class="sun"><circle cx="12" cy="12" r="4"/>
-        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
-      </g></svg>`;
-    apply();
-    button.addEventListener('click', () => {
-      override = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(key, override); } catch { /* Storage is optional. */ }
-      apply();
+    picker = document.createElement('div');
+    picker.className = 'theme-picker';
+    picker.innerHTML = `
+      <button type="button" class="theme-switch" aria-expanded="false" aria-controls="theme-options">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.6a9.4 9.4 0 0 0 0 18.8c3.4 0 3.7-2.2 2.3-4.2-1-1.6 0-3.2 1.8-3.2h1.8c2.4 0 3.5-1.6 3.5-3.8C21.4 6.1 17 2.6 12 2.6Z"/>
+          <g fill="currentColor" stroke="none">
+            <circle cx="6.6" cy="11.9" r="1.35"/><circle cx="9.4" cy="7.7" r="1.35"/>
+            <circle cx="14.2" cy="7.25" r="1.35"/><circle cx="17.5" cy="10.3" r="1.35"/>
+          </g>
+        </svg>
+      </button>
+      <div id="theme-options" role="group" aria-label="配色" hidden></div>`;
+    const toggle = picker.querySelector('.theme-switch');
+    const options = picker.querySelector('#theme-options');
+
+    function setOpen(open) {
+      options.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+
+    for (const [color, name] of Object.entries(themes)) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.dataset.color = color;
+      option.textContent = name;
+      option.addEventListener('click', () => {
+        choice = color;
+        try { localStorage.setItem(key, choice); } catch { /* Storage is optional. */ }
+        apply();
+        setOpen(false);
+        toggle.focus({ preventScroll: true });
+      });
+      options.append(option);
+    }
+
+    toggle.addEventListener('click', () => setOpen(options.hidden));
+    picker.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !options.hidden) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!picker.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('focusin', event => {
+      if (!picker.contains(event.target)) setOpen(false);
     });
     const header = document.querySelector('header');
-    (header.querySelector('.main-nav') ?? header).append(button);
+    (header.querySelector('.site-tools') ?? header.querySelector('.main-nav') ?? header).append(picker);
+    apply();
   });
 })();

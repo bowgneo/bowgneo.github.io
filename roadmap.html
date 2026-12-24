@@ -4,42 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="grant 的系列进度和最近发文记录。">
-  <meta name="theme-color" content="#f7f9fc">
+  <meta name="theme-color" content="#fdfdfa">
   <title>Roadmap — grant</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://bowgneo.github.io/roadmap.html">
-  <link rel="stylesheet" href="style.css?v=roadmap-timeline">
-  <link rel="stylesheet" href="assets/theme.css?v=appearance-switch">
-  <script src="assets/theme.js?v=appearance-switch"></script>
-  <script src="assets/pageviews.js?v=search-theme" defer></script>
+  <link rel="stylesheet" href="style.css?v=paper-4">
+  <link rel="stylesheet" href="assets/theme.css?v=paper-3">
+  <script src="assets/theme.js?v=paper-3"></script>
+  <script src="assets/search.js?v=paper-4" defer></script>
+  <script src="assets/pageviews.js?v=paper-4" defer></script>
 </head>
-<body class="homepage">
+<body>
 <a class="skip-link" href="#main">跳到正文</a>
-<div class="site-top">
-  <header class="site-header">
-    <a class="site-name" href="index.html" aria-label="grant 首页"><img src="favicon.svg" alt="" width="32" height="32">grant</a>
-    <nav class="main-nav" aria-label="主导航">
-      <a href="index.html">文章</a>
-      <a href="roadmap.html" aria-current="page">Roadmap</a>
-      <a href="about.html">关于</a>
-      <a href="https://github.com/bowgneo">GitHub</a>
-    </nav>
-  </header>
-</div>
+<header class="site-header">
+  <a class="site-name" href="index.html" aria-label="grant 首页">grant<span>.</span></a>
+  <nav class="main-nav" aria-label="主导航">
+    <a href="index.html">文章</a>
+    <a href="ai-daily/index.html">AI 早报</a>
+    <a href="about.html">关于</a>
+  </nav>
+  <div class="site-tools">
+    <button type="button" class="open-search" aria-label="搜索文章" title="搜索文章（/）" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+  </div>
+</header>
 <main class="roadmap" id="main">
-  <h1 class="road-title">
-    <span class="road-sign" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 16v-2a3 3 0 0 1 3-3h8a3 3 0 0 0 3-3"/></svg>
-    </span>
-    Roadmap
-  </h1>
-  <p class="road-date-label">最近发文</p>
+  <h1 class="road-title">Roadmap</h1>
   <ol class="road-timeline" role="list" aria-label="系列进度，按最近发文时间排序">
     <li class="road-event road-active">
-      <time datetime="2026-12-23"><span>2026</span>12.23</time>
-      <span class="road-pin" aria-hidden="true">
-        <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.25"/></svg>
-      </span>
+      <time datetime="2026-12-23">2026.12.23</time>
       <div class="road-entry">
         <div class="road-entry-heading">
           <h2><a href="posts/vllm-ascend-mooncake-pd/index.html">vLLM Ascend P/D 分离</a></h2>
@@ -49,10 +41,7 @@
       </div>
     </li>
     <li class="road-event road-active">
-      <time datetime="2026-12-19"><span>2026</span>12.19</time>
-      <span class="road-pin" aria-hidden="true">
-        <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.25"/></svg>
-      </span>
+      <time datetime="2026-12-19">2026.12.19</time>
       <div class="road-entry">
         <div class="road-entry-heading">
           <h2><a href="posts/ascend-parallel/index.html">vLLM Ascend 推理并行</a></h2>
@@ -62,10 +51,7 @@
       </div>
     </li>
     <li class="road-event road-active">
-      <time datetime="2026-12-01"><span>2026</span>12.01</time>
-      <span class="road-pin" aria-hidden="true">
-        <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.25"/></svg>
-      </span>
+      <time datetime="2026-12-01">2026.12.01</time>
       <div class="road-entry">
         <div class="road-entry-heading">
           <h2><a href="posts/vllm-kv-cache-grouping/index.html">vLLM KV cache 分组机制</a></h2>
@@ -75,10 +61,7 @@
       </div>
     </li>
     <li class="road-event road-done">
-      <time datetime="2026-11-16"><span>2026</span>11.16</time>
-      <span class="road-pin" aria-hidden="true">
-        <svg viewBox="0 0 16 16"><path d="m3.5 8 3 3 6-6"/></svg>
-      </span>
+      <time datetime="2026-11-16">2026.11.16</time>
       <div class="road-entry">
         <div class="road-entry-heading">
           <h2><a href="posts/vllm-kv-connector-scheduling-flow/index.html">vLLM KV Connector 调度流程</a></h2>
@@ -89,6 +72,10 @@
     </li>
   </ol>
 </main>
-<footer class="site-footer"><span>© 2026 grant</span><a href="https://github.com/bowgneo">GitHub</a></footer>
+<footer class="site-footer">
+  <span>© 2026 grant</span>
+  <a href="roadmap.html">Roadmap</a>
+  <a href="https://github.com/bowgneo">GitHub <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+</footer>
 </body>
 </html>

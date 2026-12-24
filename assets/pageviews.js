@@ -1,5 +1,6 @@
 const pageviewCounter = document.getElementById('pageview-total');
-const allowCounting = navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
+const localPreview = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const allowCounting = !localPreview && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
 
 if (pageviewCounter) {
   loadVisitorMap(updatePageviewCount());
@@ -8,7 +9,11 @@ if (pageviewCounter) {
 }
 
 async function updatePageviewCount() {
-  if (pageviewCounter) pageviewCounter.textContent = '加载中…';
+  if (localPreview) return;
+  if (pageviewCounter) {
+    pageviewCounter.closest('.pageview-total').hidden = false;
+    pageviewCounter.textContent = '加载中…';
+  }
   try {
     const response = await fetch('https://grant-visitor-map.bowgneo-github-io.workers.dev/pageviews', {
       method: allowCounting ? 'POST' : 'GET',
@@ -51,8 +56,8 @@ async function loadVisitorMap(stats) {
       const point = Array.isArray(geometry);
       if (point && !count) continue;
       const region = document.createElementNS(ns, point ? 'circle' : 'path');
-      const value = counts ? `${count.toLocaleString('zh-CN')} 次浏览` : '浏览量暂不可用';
-      region.setAttribute('aria-label', `${regionNames.of(code)} · ${value}`);
+      const name = regionNames.of(code);
+      region.setAttribute('aria-label', counts ? `${name} · ${count.toLocaleString('zh-CN')} 次浏览` : name);
       region.setAttribute('role', 'img');
       if (point) {
         region.setAttribute('cx', geometry[0]);
