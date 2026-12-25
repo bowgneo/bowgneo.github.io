@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GLM-5 在 32K 上下文中只选取 2048 个位置参与稀疏注意力计算。HiSparse 如何减少 Main KV 占用的显存？">
+  <title>为什么要引入 HiSparse · vLLM Ascend HiSparse</title>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-ascend-hisparse/01-decode.html">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/article.css">
+  <link rel="stylesheet" href="../../assets/theme.css?v=paper-6">
+  <script src="../../assets/theme.js?v=paper-3"></script>
+  <link rel="stylesheet" href="../../assets/code-format.css">
+  <style>
+    .article .sources{margin-top:8px;font-size:14px;line-height:1.7}
+    .article pre{margin-bottom:0}
+    .article .kv-unit{white-space:nowrap;font-variant-numeric:tabular-nums}
+    @media(max-width:560px){main pre{padding:12px 10px;font-size:clamp(10px,2.85vw,12px)}main pre>code{white-space:pre-wrap;overflow-wrap:anywhere}}
+  </style>
+  <script src="../../assets/prism.min.js" data-manual defer></script>
+  <script src="../../assets/code-format.js" defer></script>
+  <script src="../../assets/pageviews.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a><a href="index.html">系列目录</a></nav></header>
+  <main class="article" id="main">
+<article>
+<h1>为什么要引入 HiSparse</h1>
+<aside class="chapter-nav"><details open><summary>本篇小节</summary><nav aria-label="本篇小节"><ol>
+  <li><a href="#section-1">GLM-5 的稀疏注意力</a></li>
+  <li><a href="#indexer-score">Indexer 怎么打分？</a></li>
+  <li><a href="#section-2">为什么 KV Cache 还在增长？</a></li>
+  <li><a href="#section-3">HiSparse 省下的是哪部分显存？</a></li>
+  <li><a href="#refill">每次都要读回 2.25 MiB 吗？</a></li>
+</ol></nav></details></aside>
+<p class="version-note">vLLM main · vLLM Ascend main · GLM-5 · BF16</p>
+
+<h2 id="section-1">GLM-5 的稀疏注意力</h2>
+<p>上下文从 8K 增长到 32K，GLM-5 每层存储 Main KV 所需的空间增至原来的 4 倍。计算一个 token 的注意力时，Sparse Flash Attention（SFA）仍然只读取 <a href="https://huggingface.co/zai-org/GLM-5/blob/main/config.json" title="GLM-5 的 index_topk 为 2048">2048 个位置</a>的 Main KV。</p>
+
+<figure>
+  <a href="assets/01-glm-storage.svg" target="_blank" rel="noopener" aria-label="放大查看上下文从 8K 增至 32K，缓存覆盖的 token 数量增加到 4 倍，SFA 每次仍只使用 2048 个位置的 Main KV。">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/01-glm-storage-narrow.svg" width="598" height="322">
+      <img src="assets/01-glm-storage.svg" width="858" height="340" alt="上下文从 8K 增至 32K，缓存覆盖的 token 数量增加到 4 倍，SFA 每次仍只使用 2048 个位置的 Main KV。">
+    </picture>
+  </a>
+</figure>
+
+<p><strong>其余 30K 个位置的 Main KV 也要常驻显存吗？</strong></p>
+
+<p id="cache-write">GLM-5 的<a href="https://arxiv.org/html/2602.15763v1#S2.SS1.SSS1">稀疏注意力（DSA）</a>为每个位置保留两份数据。Indexer 打分用的是单独的 <a href="https://huggingface.co/zai-org/GLM-5/blob/main/config.json" title="index_head_dim = 128，kv_lora_rank = 512，qk_rope_head_dim = 64">128 维 Key</a>。SFA 读取的 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/sfa_hisparse.py#L517-L538">Main KV</a> 包含 512 维的压缩 KV 和 64 维的 RoPE Key。</p>
+
+<figure>
+  <a href="assets/01-glm-select.svg" target="_blank" rel="noopener" aria-label="放大查看同一位置的 Indexer K 和 Main KV">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/01-glm-select-narrow.svg" width="573" height="486">
+      <img src="assets/01-glm-select.svg" width="862" height="543" alt="每小格表示 64 维。Indexer 读取所有可见位置的 Key，SFA 只读取 Top-K 对应的 Main KV。">
+    </picture>
+  </a>
+</figure>
+
+<p>Indexer 返回的 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/sfa_v1.py#L2358-L2403" title="AscendSFAImpl._forward_impl()"><code>topk_indices</code></a> 记录了得分最高的 2048 个位置。SFA 只读取这些位置的 Main KV。</p>
+
+<h2 id="indexer-score">Indexer 怎么打分？</h2>
+<p id="indexer-query">GLM-5 的 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/device/device_op.py#L2199-L2203" title="npu_lightning_indexer 的 query 和 key 参数">Indexer</a> 有 <a href="https://huggingface.co/zai-org/GLM-5/blob/main/config.json" title="index_n_heads = 32，index_head_dim = 128">32 个头</a>，每个头都有自己的 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/indexer.py#L931-L934" title="q_li 的形状为 [token 数, 32, 128]">Query</a>。给同一个位置打分时，32 个头共用该位置的 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/indexer.py#L757-L767" title="k_li 写入缓存前的形状为 [token 数, 1, 128]">Indexer Key</a>。</p>
+
+<p>这 32 个 Query 都来自当前 token 的隐藏状态。进入注意力模块前，6144 维的隐藏状态先经过一次 <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/model_executor/models/deepseek_v2.py#L1295-L1325">RMSNorm</a>。Query 分支把归一化后的向量投影到 2048 维，再做一次 RMSNorm，得到 <code>q_c</code>。</p>
+
+<p>Indexer 把 <code>q_c</code> 投影到 4096 维，再按 32 个头拆分，每个头得到一个 128 维向量。对这些向量做旋转位置编码（RoPE）后，就得到了打分用的 <strong>Indexer Q</strong>。</p>
+
+<figure>
+  <a href="assets/01-glm-query.svg" target="_blank" rel="noopener" aria-label="放大查看 Query 投影前后的两次 RMSNorm">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/01-glm-query-narrow.svg" width="552" height="612">
+      <img src="assets/01-glm-query.svg" width="750" height="644" alt="隐藏状态依次经过 input_layernorm、q_a_proj 和 q_a_layernorm，得到 q_c。Indexer 再用 q_c 生成 32 个 Query。">
+    </picture>
+  </a>
+</figure>
+
+<pre><code class="language-python">q_li, _ = self.wq_b(q_c)
+q_li = q_li.view(-1, self.n_head, self.head_dim)
+return self.apply_indexer_rope(q_li, cos, sin)</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/sfa_v1.py#L2284-L2291" title="Query 分支的投影与归一化">q_c 的计算</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/indexer.py#L893-L934">AscendSFAIndexerBackend.project_query()</a></p>
+
+<p id="indexer-weights">Indexer 把 32 个头的结果加权求和，得到每个位置的分数。给这 32768 个位置打分时，<strong>只需要为当前 token 算一组系数</strong>，每个头一个。</p>
+
+<p>用<a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/model_executor/layers/sparse_attn_indexer.py#L1962-L1981" title="weights_proj 的权重矩阵在推理时保持不变">固定的投影矩阵</a>乘以当前 token 归一化后的隐藏状态 <i>h</i>，就能一次算出 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/indexer.py#L757-L767" title="Ascend 将 Key 和打分系数合并投影，输出的后 32 列为 indexer_weights">32 个打分系数</a>。</p>
+
+<figure>
+  <a href="assets/01-glm-coefficients.svg" target="_blank" rel="noopener" aria-label="放大查看每个头的打分系数如何计算">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/01-glm-coefficients-narrow.svg" width="602" height="375">
+      <img src="assets/01-glm-coefficients.svg" width="853" height="422" alt="固定的 32 × 6144 投影矩阵乘以当前 token 的隐藏状态 h，得到 w1 到 w32，每个头对应一个系数。">
+    </picture>
+  </a>
+</figure>
+
+<p>给位置 <i>s</i> 打分时，Indexer 将 32 个头的 Query 分别与该位置的 Key 做点积。对结果做 ReLU，再按各头的系数<a href="https://arxiv.org/html/2512.02556v1#S2.SS1">加权求和</a>，得到位置 <i>s</i> 的分数。</p>
+
+<figure>
+  <a href="assets/01-glm-score.svg" target="_blank" rel="noopener" aria-label="放大查看Indexer 将 32 个头的结果加权求和，得到位置 s 的分数">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/01-glm-score-narrow.svg" width="582" height="476">
+      <img src="assets/01-glm-score.svg" width="864" height="491" alt="Indexer 将 32 个头的结果加权求和，得到位置 s 的分数">
+    </picture>
+  </a>
+</figure>
+
+<p><a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/device/device_op.py#L2198-L2211">Lightning Indexer</a> 的分数只用于选位置。SFA 拿到选中的 Main KV 后，用自己的 Query 计算注意力权重，再对 Value 加权求和。</p>
+
+<h2 id="section-2">为什么 KV Cache 还在增长？</h2>
+<p>每处理一个新 token，vLLM Ascend 都会把它的 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/sfa_v1.py#L2310-L2369">Main KV 写入缓存</a>。Indexer 返回的 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/sfa_v1.py#L2394-L2403"><code>topk_indices</code></a> 只决定 SFA 这一次读取哪些位置。</p>
+
+<p>处理下一个 token 时，Indexer 仍会从<a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/device/device_op.py#L2199-L2211">整个可见上下文</a>中选取 Top-K。这次没选中的位置，下次仍可能被选中。因此，<a href="https://github.com/vllm-project/vllm/issues/48203" title="vLLM 稀疏 KV 卸载 RFC">缓存要保留所有位置的 Main KV</a>，占用的空间随上下文长度增长。</p>
+
+<p>GLM-5 的 Main KV 包含 512 维压缩 KV 和 64 维 RoPE Key。按 BF16 存储，每个 token 在每层占 <span class="kv-unit">(512 + 64) × 2 = 1152 B</span>。</p>
+
+<p>上下文长度为 32K 时，单层 Main KV 共占 <span class="kv-unit">32768 × 1152 B = <strong>36 MiB</strong></span>。SFA 只读取 Top-K 选中的部分，数据量为 <span class="kv-unit">2048 × 1152 B = <strong>2.25 MiB</strong></span>。</p>
+
+<figure>
+  <a href="assets/01-kv-volume.svg" target="_blank" rel="noopener" aria-label="放大查看BF16 下，32K 上下文的单层 Main KV 共 36 MiB，SFA 为一个 token 计算注意力用到其中的 2.25 MiB。">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/01-kv-volume-narrow.svg" width="584" height="394">
+      <img src="assets/01-kv-volume.svg" width="852" height="400" alt="BF16 下，32K 上下文的单层 Main KV 共 36 MiB，SFA 为一个 token 计算注意力用到其中的 2.25 MiB。">
+    </picture>
+  </a>
+</figure>
+
+<h2 id="section-3">HiSparse 省下的是哪部分显存？</h2>
+<p id="residency">Indexer 从缓存中读取全部 32K 个位置的 Key，选出得分最高的 2048 个位置。SFA 只读取这 2048 个位置的 Main KV。<strong>其余 30K 个位置的 Main KV 不必常驻显存。</strong></p>
+
+<p><a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/docs/source/user_guide/feature_guide/hisparse.md#L7-L19">HiSparse</a> 把全部 Indexer Key 留在 NPU 上。完整的 Main KV 保存在主机内存里，NPU 只需缓存其中一部分。</p>
+
+<figure>
+  <a href="assets/01-hbm-use.svg" target="_blank" rel="noopener" aria-label="放大查看32K 上下文中，Indexer Key 留在 NPU 上。主机保留完整的 36 MiB Main KV，NPU 可将部分显存分给其他请求。示意图不按容量比例绘制。">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/01-hbm-use-narrow.svg" width="584" height="368">
+      <img src="assets/01-hbm-use.svg" width="852" height="408" alt="32K 上下文中，Indexer Key 留在 NPU 上。主机保留完整的 36 MiB Main KV，NPU 可将部分显存分给其他请求。示意图不按容量比例绘制。">
+    </picture>
+  </a>
+</figure>
+
+<p>有了主机上的副本，vLLM 可以在长请求结束前<a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/coordinator.py#L538-L560">回收部分显存</a>。同样大小的显存就能<a href="https://github.com/vllm-project/vllm/issues/48203" title="vLLM 稀疏 KV 卸载 RFC">容纳更多并发请求，或支持更长的上下文</a>。</p>
+
+<h2 id="refill">每次都要读回 2.25 MiB 吗？</h2>
+<p>2.25&nbsp;MiB 是 SFA 计算当前 token 的注意力时用到的 Main KV 总量。其中已经在 NPU 上的部分，SFA 可以直接读取。</p>
+
+<p>假设 Top-K 选中的 2048 个位置里，有 <i>m</i> 个位置的 Main KV 不在 NPU 上。每个位置对应 1152&nbsp;B，HiSparse 只需从主机读回 <strong class="kv-unit"><i>m</i> × 1152 B</strong>。</p>
+
+<figure>
+  <a href="assets/01-topk-misses.svg" target="_blank" rel="noopener" aria-label="放大查看选中的 2048 个位置中，2048 − m 个位置的 Main KV 已在 NPU 上，另外 m 个需要从主机读回，共传输 m × 1152 B。">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/01-topk-misses-narrow.svg" width="584" height="398">
+      <img src="assets/01-topk-misses.svg" width="852" height="423" alt="选中的 2048 个位置中，2048 − m 个位置的 Main KV 已在 NPU 上，另外 m 个需要从主机读回，共传输 m × 1152 B。">
+    </picture>
+  </a>
+</figure>
+
+<p>如果选中的 Main KV 全都在 NPU 上，SFA 仍然读取 2.25&nbsp;MiB，<strong>从主机读回的 Main KV 为 0&nbsp;B</strong>。</p>
+
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/sfa_hisparse.py#L839-L858">定位选中的 KV</a> · <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/runtime.py#L1081-L1090">按需读回</a> · <a href="assets/01-kv-check.py" download>CPU 验证脚本</a></p>
+</article>
+    <nav class="pagination" aria-label="文章导航"><a href="index.html">← 系列目录</a><a class="next" href="index.html#layout">下一篇预告 →<br>如何定位一个 token 的 KV？</a></nav>
+    <details class="downloads"><summary>下载 Excalidraw 图稿</summary>
+      <a href="assets/01-glm-storage.excalidraw" download>8K 和 32K 上下文的 Main KV 存储量与读取量</a>
+      <a href="assets/01-glm-select.excalidraw" download>同一位置的 Indexer K 和 Main KV</a>
+      <a href="assets/01-glm-query.excalidraw" download>从隐藏状态到 32 个 Query</a>
+      <a href="assets/01-glm-coefficients.excalidraw" download>从隐藏状态到 32 个打分系数</a>
+      <a href="assets/01-glm-score.excalidraw" download>Indexer 如何计算每个位置的分数</a>
+      <a href="assets/01-kv-volume.excalidraw" download>单层 Main KV 的容量与一次注意力计算用到的数据量</a>
+      <a href="assets/01-hbm-use.excalidraw" download>HiSparse 如何减少 Main KV 占用的显存</a>
+      <a href="assets/01-topk-misses.excalidraw" download>Top-K 中需要从主机读回的 Main KV</a>
+    </details>
+  </main>
+</body>
+</html>
