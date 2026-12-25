@@ -26,27 +26,38 @@
   function articleRow({ link: chapter, name, number }, featured) {
     const row = document.createElement('li');
     const link = chapter.cloneNode(true);
+    const { date, figure: diagram, intro } = chapter.dataset;
+    const seriesLabel = `${name} · 第 ${number} 篇`;
     const title = document.createElement('span');
     title.className = 'post-title';
     title.append(...link.childNodes);
     const label = document.createElement('small');
-    label.textContent = `${name} · 第 ${number} 篇`;
-    const date = document.createElement('time');
-    date.dateTime = chapter.dataset.date;
-    date.textContent = (featured ? date.dateTime : date.dateTime.slice(5)).replaceAll('-', '.');
-    link.append(title, label, date);
+    const time = document.createElement('time');
+    time.dateTime = date;
+    time.textContent = (featured ? date : date.slice(5)).replaceAll('-', '.');
     if (featured) {
       row.className = 'featured';
-      if (chapter.dataset.figure) {
-        const art = figure.cloneNode(true);
-        art.querySelector('use').setAttribute('href', 'assets/diagrams.svg?v=6#' + chapter.dataset.figure);
-        link.append(art);
+      label.textContent = seriesLabel;
+      link.append(label, title);
+      if (intro) {
+        const summary = document.createElement('p');
+        summary.textContent = intro;
+        link.append(summary);
       }
       const read = document.createElement('span');
       read.className = 'read-article';
       read.setAttribute('aria-hidden', 'true');
       read.textContent = '阅读全文';
-      link.append(read);
+      link.append(time, read);
+      if (diagram) {
+        const art = figure.cloneNode(true);
+        art.querySelector('use').setAttribute('href', 'assets/diagrams.svg?v=8#' + diagram);
+        link.append(art);
+      }
+    } else {
+      label.textContent = intro || seriesLabel;
+      if (intro) link.title = seriesLabel;
+      link.append(title, time, label);
     }
     row.append(link);
     return row;

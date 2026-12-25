@@ -101,6 +101,25 @@
     min-height: 100%;
   }
   body { background: transparent; }
+  /* Offset content targets only. Page-wide scroll padding also moves the sticky controls on focus. */
+  :root:has(main.article, main.landing, main.catalog) {
+    --reader-header-height: 3.5rem;
+    scroll-padding-top: 0;
+  }
+  body:has(main.article, main.landing, main.catalog) > header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: var(--reader-header-height);
+    align-items: center;
+    padding-block: 0;
+    background: var(--paper);
+  }
+  :is(main.article, main.landing, main.catalog),
+  :is(main.article, main.landing, main.catalog, .series-nav) :is([id], :focus) {
+    scroll-margin-top: calc(var(--reader-header-height) + 1rem);
+  }
+  .skip:focus { z-index: 6; }
   :root[data-theme] { color-scheme: only light; }
   /* Each swatch draws from the same palette as the page it previews. */
   [data-color="light"]::before { --canvas: #fdfdfa; --spot: #e45a2d; }

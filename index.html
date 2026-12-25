@@ -8,12 +8,12 @@
   <title>grant · 推理工程笔记</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://bowgneo.github.io/">
-  <link rel="stylesheet" href="style.css?v=paper-8">
-  <link rel="stylesheet" href="assets/theme.css?v=paper-8">
-  <script src="assets/theme.js?v=paper-8"></script>
+  <link rel="stylesheet" href="style.css?v=paper-10">
+  <link rel="stylesheet" href="assets/theme.css?v=paper-9">
+  <script src="assets/theme.js?v=paper-9"></script>
   <script src="assets/search.js?v=paper-7" defer></script>
   <script src="assets/pageviews.js?v=paper-6" defer></script>
-  <script src="assets/library.js?v=paper-7" defer></script>
+  <script src="assets/library.js?v=paper-10" defer></script>
 </head>
 <body class="home-page">
 <a class="skip-link" href="#main">跳到正文</a>
@@ -54,47 +54,62 @@
     <section id="series" aria-label="文章系列">
       <h2>文章系列</h2>
       <details class="series-card">
-        <summary><span>vLLM Ascend HiSparse</span><small>1 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <summary>
+          <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#sparse"/></svg>
+          <span>vLLM Ascend HiSparse</span><small>1 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+        </summary>
         <ol class="series-chapters">
-          <li><a href="posts/vllm-ascend-hisparse/01-decode.html" data-date="2026-12-26" data-figure="cache">为什么要引入 HiSparse</a></li>
+          <li><a href="posts/vllm-ascend-hisparse/01-decode.html" data-date="2026-12-26" data-figure="hisparse" data-intro="32K 个位置里只选 2K，剩下的 KV 放在哪？">为什么要引入 HiSparse</a></li>
         </ol>
         <a class="directory" href="posts/vllm-ascend-hisparse/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </details>
       <details class="series-card">
-        <summary><span>vLLM Ascend P/D 分离</span><small>2 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <summary>
+          <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#exchange"/></svg>
+          <span>vLLM Ascend P/D 分离</span><small>2 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+        </summary>
         <ol class="series-chapters">
-          <li><a href="posts/vllm-ascend-mooncake-pd/01-pull-push.html" data-date="2026-12-11" data-figure="exchange">P/D 分离中的 Pull 与 Push 模式</a></li>
-          <li><a href="posts/vllm-ascend-mooncake-pd/02-async-kv-scheduling.html" data-date="2026-12-23" data-figure="queue">异步 KV 接收与请求调度</a></li>
+          <li><a href="posts/vllm-ascend-mooncake-pd/01-pull-push.html" data-date="2026-12-11" data-figure="exchange" data-intro="Pull 由 D 端读，Push 由 P 端写。">P/D 分离中的 Pull 与 Push 模式</a></li>
+          <li><a href="posts/vllm-ascend-mooncake-pd/02-async-kv-scheduling.html" data-date="2026-12-23" data-figure="queue" data-intro="远端 KV 到齐后，请求怎样恢复计算？">异步 KV 接收与请求调度</a></li>
         </ol>
         <a class="directory" href="posts/vllm-ascend-mooncake-pd/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </details>
       <details class="series-card">
-        <summary><span>vLLM Ascend 推理并行</span><small>5 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <summary>
+          <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#parallel"/></svg>
+          <span>vLLM Ascend 推理并行</span><small>5 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+        </summary>
         <ol class="series-chapters">
-          <li><a href="posts/ascend-parallel/01-groups.html" data-date="2026-12-01" data-figure="mesh">什么是通信域</a></li>
-          <li><a href="posts/ascend-parallel/02-collectives.html" data-date="2026-12-04" data-figure="collective">集合通信原语</a></li>
-          <li><a href="posts/ascend-parallel/03-dp.html" data-date="2026-12-07" data-figure="router">DP 部署与请求分发</a></li>
-          <li><a href="posts/ascend-parallel/04-dp-sync.html" data-date="2026-12-19" data-figure="parallel">MoE 推理中的 DP 同步与 Dummy Forward</a></li>
-          <li><a href="posts/ascend-parallel/04-tp.html" data-date="2026-12-24" data-figure="tensor">一个 Transformer 层<wbr>如何做张量并行（TP）？</a></li>
+          <li><a href="posts/ascend-parallel/01-groups.html" data-date="2026-12-01" data-figure="mesh" data-intro="同一个进程，为什么会有不同的 rank？">什么是通信域</a></li>
+          <li><a href="posts/ascend-parallel/02-collectives.html" data-date="2026-12-04" data-figure="collective" data-intro="用 4 个 rank 对照 8 种操作的输入和输出。">集合通信原语</a></li>
+          <li><a href="posts/ascend-parallel/03-dp.html" data-date="2026-12-07" data-figure="router" data-intro="对比单机和双机上的请求分发路径。">DP 部署与请求分发</a></li>
+          <li><a href="posts/ascend-parallel/04-dp-sync.html" data-date="2026-12-19" data-figure="parallel" data-intro="一个实例收到请求，其余三个在做什么？">MoE 推理中的 DP 同步与 Dummy Forward</a></li>
+          <li><a href="posts/ascend-parallel/04-tp.html" data-date="2026-12-24" data-figure="tensor" data-intro="以两张 NPU 为例，定位两次 AllReduce。">一个 Transformer 层<wbr>如何做张量并行（TP）？</a></li>
         </ol>
         <a class="directory" href="posts/ascend-parallel/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </details>
       <details class="series-card">
-        <summary><span>vLLM KV cache 分组机制</span><small>3 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <summary>
+          <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#table"/></svg>
+          <span>vLLM KV cache 分组机制</span><small>3 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+        </summary>
         <ol class="series-chapters">
-          <li><a href="posts/vllm-kv-cache-grouping/01-grouping-basics.html" data-date="2026-11-23" data-figure="cache">为什么要给 KV cache 分组</a></li>
-          <li><a href="posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html" data-date="2026-11-29" data-figure="group">vLLM-Ascend 的 KV cache 分组</a></li>
-          <li><a href="posts/vllm-kv-cache-grouping/using-kv-cache-groups.html" data-date="2026-12-01" data-figure="table">从 KVCacheConfig 到 block table</a></li>
+          <li><a href="posts/vllm-kv-cache-grouping/01-grouping-basics.html" data-date="2026-11-23" data-figure="cache" data-intro="为什么一张 block table 不够用？">为什么要给 KV cache 分组</a></li>
+          <li><a href="posts/vllm-kv-cache-grouping/kv-cache-grouping-rules.html" data-date="2026-11-29" data-figure="group" data-intro="哪些层能分到同一个 KV cache 组？">vLLM-Ascend 的 KV cache 分组</a></li>
+          <li><a href="posts/vllm-kv-cache-grouping/using-kv-cache-groups.html" data-date="2026-12-01" data-figure="table" data-intro="调度器分配的 block ID 如何传到 Worker？">从 KVCacheConfig 到 block table</a></li>
         </ol>
         <a class="directory" href="posts/vllm-kv-cache-grouping/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </details>
       <details class="series-card" data-short-name="vLLM KV Connector">
-        <summary><span>vLLM KV Connector 调度流程</span><small>4 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small></summary>
+        <summary>
+          <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#schedule"/></svg>
+          <span>vLLM KV Connector 调度流程</span><small>4 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+        </summary>
         <ol class="series-chapters">
-          <li><a href="posts/vllm-kv-connector-scheduling-flow/01-scheduler.html" data-date="2026-11-16" data-figure="schedule">Scheduler 与 KV Connector</a></li>
-          <li><a href="posts/vllm-kv-connector-scheduling-flow/02-runner-v2.html" data-date="2026-11-16" data-figure="runner">Model Runner V2 的 KV 加载与保存</a></li>
-          <li><a href="posts/vllm-kv-connector-scheduling-flow/03-async-load.html" data-date="2026-11-16" data-figure="transfer">P/D 分离中的 KV 交接</a></li>
-          <li><a href="posts/vllm-kv-connector-scheduling-flow/04-save-and-reuse.html" data-date="2026-11-16" data-figure="reuse">AscendStore 的 KV 保存与复用</a></li>
+          <li><a href="posts/vllm-kv-connector-scheduling-flow/01-scheduler.html" data-date="2026-11-16" data-figure="schedule" data-intro="前缀命中后，还要分配多少个块？">Scheduler 与 KV Connector</a></li>
+          <li><a href="posts/vllm-kv-connector-scheduling-flow/02-runner-v2.html" data-date="2026-11-16" data-figure="runner" data-intro="加载 KV 时，计算和传输谁在等谁？">Model Runner V2 的 KV 加载与保存</a></li>
+          <li><a href="posts/vllm-kv-connector-scheduling-flow/03-async-load.html" data-date="2026-11-16" data-figure="transfer" data-intro="D 端确认接收后，P 端才能回收源块。">P/D 分离中的 KV 交接</a></li>
+          <li><a href="posts/vllm-kv-connector-scheduling-flow/04-save-and-reuse.html" data-date="2026-11-16" data-figure="reuse" data-intro="从前缀命中到 KV 的加载与写回。">AscendStore 的 KV 保存与复用</a></li>
         </ol>
         <a class="directory" href="posts/vllm-kv-connector-scheduling-flow/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </details>

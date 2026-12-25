@@ -33,6 +33,16 @@
       <path d="m-45-8 60 32M-30-16 30 16M-15-24 45 8"/>
       <path d="m45-8-60 32M30-16-30 16M15-24-45 8"/>
     </g>
+    <g id="memory-layer">
+      <path d="M-120 0 0-64 120 0v7L0 71-120 7Z"/>
+      <path d="M0 64 120 0v7L0 71Z" stroke="none" fill="currentColor" opacity=".22"/>
+      <path d="M-120 0 0 64 120 0M0 64v7" fill="none"/>
+    </g>
+    <g id="selected-cell">
+      <path d="M-15 0 0-8 15 0v6L0 14-15 6Z" fill="currentColor"/>
+      <path d="M0 8 15 0v6L0 14Z" fill="black" stroke="none" opacity=".18"/>
+      <path d="M-15 0 0 8 15 0M0 8v6" fill="none"/>
+    </g>
     <g id="processor">
       <path d="m-60 8 60-32 60 32v7L0 47-60 15Z"/>
       <path d="M-60 8 0 40 60 8M0 40v7M-48 8 0-18 48 8 0 34Z" fill="none"/>
@@ -44,6 +54,38 @@
       </g>
     </g>
   </defs>
+
+  <!-- Four out of 64 cells represent the 2K positions selected from 32K. -->
+  <g id="hisparse" transform="scale(.25)" stroke-width="1.8">
+    <g fill="none" stroke-dasharray="3 5" stroke-width="1.25" opacity=".65">
+      <path d="M10 107V86l49-26m170 0 49 26v21M10 133v19l44 24m180 0 44-24v-19"/>
+    </g>
+    <use href="#memory-layer" x="144" y="142"/>
+    <use href="#memory-layer" x="144" y="128"/>
+    <use href="#memory-layer" x="144" y="114"/>
+    <g transform="translate(144 114)" fill="none" stroke-width="1.15" opacity=".58">
+      <path d="M-105 8 15-56M-90 16 30-48M-75 24 45-40M-60 32 60-32M-45 40 75-24M-30 48 90-16M-15 56 105-8"/>
+      <path d="M-105-8 15 56M-90-16 30 48M-75-24 45 40M-60-32 60 32M-45-40 75 24M-30-48 90 16M-15-56 105 8"/>
+    </g>
+    <path d="M129 74l15-8 15 8-15 8ZM69 106l15-8 15 8-15 8ZM189 122l15-8 15 8-15 8ZM114 146l15-8 15 8-15 8Z" fill="currentColor" stroke="currentColor" opacity=".35"/>
+    <path d="M129 32V74M159 32V74M69 65v41M99 65v41M189 64v58M219 64v58M114 107v39M144 107v39" fill="none" stroke="currentColor" stroke-dasharray="3 4"/>
+    <use href="#selected-cell" x="144" y="26"/>
+    <use href="#selected-cell" x="84" y="59"/>
+    <use href="#selected-cell" x="204" y="58"/>
+    <use href="#selected-cell" x="129" y="101"/>
+  </g>
+
+  <!-- The series mark reduces the 8×8 illustration to one cell out of 16. -->
+  <g id="sparse">
+    <g transform="translate(36 30) scale(.5)" stroke-width="3.4">
+      <use href="#tile"/>
+      <use href="#lattice" stroke-width="2.4"/>
+    </g>
+    <path d="M28.5 26 36 22 43.5 26 36 30Z" fill="currentColor" opacity=".5" stroke="none"/>
+    <path d="M28.5 14v12m15-12v12" stroke="currentColor" stroke-dasharray="2 3"/>
+    <path d="M28.5 10 36 6l7.5 4v4L36 18l-7.5-4Z" fill="currentColor"/>
+    <path d="m28.5 10 7.5 4 7.5-4M36 14v4" fill="none"/>
+  </g>
 
   <!-- Two shards of the same matrix sent to separate processors. -->
   <g id="tensor" transform="scale(.25)" stroke-width="1.7">
@@ -70,12 +112,12 @@
 
   <g id="queue">
     <use href="#block" x="14" y="32"/>
-    <path d="M24 32h15q4 0 4-4v-6m-4 4 4-4 4 4" stroke="currentColor" stroke-width="2" fill="none"/>
+    <path d="M14 17v-3q0-3 3-3h16m-4-4 4 4-4 4" stroke="currentColor" stroke-width="2" fill="none"/>
     <use href="#plate" transform="translate(49 33) scale(.86)"/>
     <use href="#plate" transform="translate(49 25) scale(.86)"/>
     <use href="#plate" transform="translate(49 17) scale(.86)"/>
     <path d="m49 13 8 4-8 4-8-4Z" fill="currentColor" stroke="none"/>
-    <path d="M14 17v-3q0-3 3-3h15" stroke-dasharray="2 3" fill="none"/>
+    <path d="M24 32h6" stroke-dasharray="2 2" fill="none"/>
   </g>
   <g id="parallel">
     <path d="m11 31 25-14 25 14-25 14Z" fill="none" stroke-dasharray="2 3"/>

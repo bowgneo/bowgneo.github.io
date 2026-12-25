@@ -12,7 +12,7 @@
   let picker;
 
   function selectedTheme() {
-    return Object.hasOwn(themes, choice) ? choice : system.matches ? 'dark' : 'light';
+    return Object.prototype.hasOwnProperty.call(themes, choice) ? choice : system.matches ? 'dark' : 'light';
   }
 
   function apply() {
@@ -21,7 +21,8 @@
     if (meta) meta.content = getComputedStyle(root).getPropertyValue('--canvas').trim();
     if (!picker) return;
     const toggle = picker.querySelector('.theme-switch');
-    toggle.title = toggle.ariaLabel = '切换配色，当前为' + themes[theme];
+    toggle.title = '切换配色，当前为' + themes[theme];
+    toggle.setAttribute('aria-label', toggle.title);
     for (const option of picker.querySelectorAll('[data-color]')) {
       option.setAttribute('aria-pressed', String(option.dataset.color === theme));
     }
@@ -33,13 +34,15 @@
   }
 
   sync();
-  system.addEventListener('change', apply);
+  system.addEventListener?.('change', apply);
   window.addEventListener('pageshow', sync);
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) sync();
   });
 
-  document.addEventListener('DOMContentLoaded', () => {
+  function mountPicker() {
+    const header = document.querySelector('header');
+    if (!header || header.querySelector('.theme-picker')) return;
     picker = document.createElement('div');
     picker.className = 'theme-picker';
     picker.innerHTML = `
@@ -101,7 +104,7 @@
     picker.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !options.hidden) {
         setOpen(false);
-        toggle.focus();
+        toggle.focus({ preventScroll: true });
       }
     });
     document.addEventListener('click', event => {
@@ -110,8 +113,14 @@
     document.addEventListener('focusin', event => {
       if (!picker.contains(event.target)) setOpen(false);
     });
-    const header = document.querySelector('header');
     (header.querySelector('.site-tools') ?? header.querySelector('.main-nav') ?? header).append(picker);
     apply();
-  });
+  }
+
+  // The header is ready at "interactive", before deferred highlighting and analytics scripts.
+  if (document.readyState === 'loading') {
+    document.addEventListener('readystatechange', mountPicker, { once: true });
+  } else {
+    mountPicker();
+  }
 })();
