@@ -1,14 +1,22 @@
 (() => {
   const key = 'grant-theme';
-  const themes = { light: '浅色', warm: '暖色', dark: '深色' };
+  const themes = {
+    light: '浅色', warm: '暖色',
+    sage: '松绿', mist: '雾蓝',
+    dark: '深色', midnight: '午夜',
+  };
   const system = matchMedia('(prefers-color-scheme: dark)');
   const root = document.documentElement;
   const meta = document.querySelector('meta[name="theme-color"]');
   let choice;
   let picker;
 
+  function selectedTheme() {
+    return Object.hasOwn(themes, choice) ? choice : system.matches ? 'dark' : 'light';
+  }
+
   function apply() {
-    const theme = Object.hasOwn(themes, choice) ? choice : system.matches ? 'dark' : 'light';
+    const theme = selectedTheme();
     root.dataset.theme = theme;
     if (meta) meta.content = getComputedStyle(root).getPropertyValue('--canvas').trim();
     if (!picker) return;
@@ -47,8 +55,16 @@
       <div id="theme-options" role="group" aria-label="配色" hidden></div>`;
     const toggle = picker.querySelector('.theme-switch');
     const options = picker.querySelector('#theme-options');
+    let previewTimer;
+
+    // A preview only repaints this page. The saved choice and check mark stay put.
+    function endPreview() {
+      clearTimeout(previewTimer);
+      root.dataset.theme = selectedTheme();
+    }
 
     function setOpen(open) {
+      if (!open && !options.hidden) endPreview();
       options.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
     }
@@ -58,6 +74,15 @@
       option.type = 'button';
       option.dataset.color = color;
       option.textContent = name;
+      option.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse') return;
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(() => { root.dataset.theme = color; }, 130);
+      });
+      option.addEventListener('focus', () => {
+        clearTimeout(previewTimer);
+        root.dataset.theme = color;
+      });
       option.addEventListener('click', () => {
         choice = color;
         try { localStorage.setItem(key, choice); } catch { /* Storage is optional. */ }
@@ -68,6 +93,10 @@
       options.append(option);
     }
 
+    options.addEventListener('pointerleave', endPreview);
+    options.addEventListener('focusout', event => {
+      if (!options.contains(event.relatedTarget)) endPreview();
+    });
     toggle.addEventListener('click', () => setOpen(options.hidden));
     picker.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !options.hidden) {

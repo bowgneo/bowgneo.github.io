@@ -34,14 +34,14 @@
     const date = document.createElement('time');
     date.dateTime = chapter.dataset.date;
     date.textContent = (featured ? date.dateTime : date.dateTime.slice(5)).replaceAll('-', '.');
-    if (chapter.dataset.figure) {
-      const art = figure.cloneNode(true);
-      art.querySelector('use').setAttribute('href', 'assets/diagrams.svg?v=6#' + chapter.dataset.figure);
-      link.append(art);
-    }
     link.append(title, label, date);
     if (featured) {
       row.className = 'featured';
+      if (chapter.dataset.figure) {
+        const art = figure.cloneNode(true);
+        art.querySelector('use').setAttribute('href', 'assets/diagrams.svg?v=6#' + chapter.dataset.figure);
+        link.append(art);
+      }
       const read = document.createElement('span');
       read.className = 'read-article';
       read.setAttribute('aria-hidden', 'true');
@@ -124,6 +124,7 @@
     sync();
   }
   arrange();
+  library.querySelector('.library-heading').hidden = false;
   wide.addEventListener('change', arrange);
   addEventListener('popstate', sync);
   addEventListener('hashchange', sync);

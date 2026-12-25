@@ -32,7 +32,7 @@ main pre :is(.string, .char, .string-interpolation) { color: var(--syntax-string
 main pre .number { color: var(--syntax-number); }
 main pre :is(.property, .assign-left, .environment) { color: var(--syntax-key); }
 @media screen {
-  [data-theme="dark"] main pre {
+  :is([data-theme="dark"], [data-theme="midnight"]) main pre {
     --syntax-comment: #b0bfd1;
     --syntax-keyword: #efb0fb;
     --syntax-name: #9ad0ff;

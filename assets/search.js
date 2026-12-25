@@ -14,13 +14,50 @@
     <ul class="result-list"></ul>`;
   document.body.append(dialog);
   const input = dialog.querySelector('input');
+  const closeButton = dialog.querySelector('button');
   const status = dialog.querySelector('.search-status');
   const list = dialog.querySelector('ul');
+  const browse = document.querySelector('.open-archive');
+  const archiveLinks = [...document.querySelectorAll('.series-chapters a[data-date]')];
+  const archive = document.createElement('div');
   const entries = new Map();
   const normalize = text => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
   let loading = false;
   let complete = false;
   let partial = false;
+
+  // Browsing the home index needs no article requests. Full-text search starts on input.
+  if (browse) {
+    browse.querySelector('span').textContent = `全部 ${archiveLinks.length} 篇`;
+    browse.hidden = !archiveLinks.length;
+    archive.className = 'archive-list';
+    dialog.append(archive);
+    browse.addEventListener('click', () => {
+      input.value = '';
+      open(true);
+    });
+  }
+
+  function showArchive() {
+    if (archive.childElementCount) return;
+    archiveLinks.sort((a, b) => b.dataset.date.localeCompare(a.dataset.date));
+    let month;
+    for (const link of archiveLinks) {
+      const date = link.dataset.date;
+      if (date.slice(0, 7) !== month) {
+        month = date.slice(0, 7);
+        const heading = document.createElement('h2');
+        heading.textContent = `${date.slice(0, 4)} 年 ${Number(date.slice(5, 7))} 月`;
+        archive.append(heading);
+      }
+      const row = link.cloneNode(false);
+      const day = document.createElement('time');
+      day.dateTime = date;
+      day.textContent = date.slice(8) + ' 日';
+      row.append(day, link.textContent);
+      archive.append(row);
+    }
+  }
 
   function add(link, base, series, summary = '') {
     const url = new URL(link.getAttribute('href'), base);
@@ -81,8 +118,11 @@
   function render() {
     const query = normalize(input.value);
     list.replaceChildren();
+    archive.hidden = !!query;
+    status.hidden = !!browse && !query;
     if (!query) {
-      status.textContent = '试试 P/D 分离、KV cache 或通信域';
+      if (browse) showArchive();
+      else status.textContent = '试试 P/D 分离、KV cache 或通信域';
       return;
     }
     const terms = query.split(' ');
@@ -113,15 +153,18 @@
     status.textContent = loading ? '搜索中…' : count + (partial ? '（部分内容暂不可用）' : '');
   }
 
-  function open() {
-    dialog.showModal();
-    input.focus();
-    input.select();
+  function open(browsing = false) {
+    // Keep the on-screen keyboard out of the way when browsing by month.
+    input.autofocus = !browsing;
+    closeButton.autofocus = browsing;
     render();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    if (!browsing) input.select();
   }
 
   trigger.hidden = false;
-  trigger.addEventListener('click', open);
+  trigger.addEventListener('click', () => open());
   document.addEventListener('keydown', event => {
     if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === 'Escape' && dialog.open) {
@@ -134,7 +177,7 @@
     event.preventDefault();
     open();
   });
-  dialog.querySelector('button').addEventListener('click', () => dialog.close());
+  closeButton.addEventListener('click', () => dialog.close());
   dialog.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
     list.querySelector('a')?.click();
@@ -143,6 +186,7 @@
     if (event.target === dialog || event.target.closest('a')) dialog.close();
   });
   input.addEventListener('input', () => {
+    dialog.scrollTop = 0;
     if (input.value.trim() && !complete && !loading) indexContent();
     render();
   });

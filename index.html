@@ -8,17 +8,18 @@
   <title>grant · 推理工程笔记</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://bowgneo.github.io/">
-  <link rel="stylesheet" href="style.css?v=paper-6">
-  <link rel="stylesheet" href="assets/theme.css?v=paper-6">
-  <script src="assets/theme.js?v=paper-3"></script>
-  <script src="assets/search.js?v=paper-4" defer></script>
+  <link rel="stylesheet" href="style.css?v=paper-8">
+  <link rel="stylesheet" href="assets/theme.css?v=paper-8">
+  <script src="assets/theme.js?v=paper-8"></script>
+  <script src="assets/search.js?v=paper-7" defer></script>
   <script src="assets/pageviews.js?v=paper-6" defer></script>
-  <script src="assets/library.js?v=paper-6" defer></script>
+  <script src="assets/library.js?v=paper-7" defer></script>
 </head>
 <body class="home-page">
 <a class="skip-link" href="#main">跳到正文</a>
 <header class="site-header">
   <a class="site-name" href="index.html" aria-label="grant 首页">grant<span>.</span></a>
+  <h1 class="site-title"><span class="visually-hidden">grant 的</span>推理工程笔记</h1>
   <nav class="main-nav" aria-label="主导航">
     <a href="index.html" aria-current="page">文章</a>
     <a href="roadmap.html">Roadmap</a>
@@ -30,17 +31,22 @@
   </div>
 </header>
 <main class="home" id="main">
-  <h1 class="visually-hidden">grant 的推理工程笔记</h1>
   <section class="library" aria-label="技术文章">
-    <div class="views" hidden>
-      <button type="button" aria-pressed="true" aria-controls="latest">最近文章</button>
-      <button type="button" aria-pressed="false" aria-controls="series">按系列</button>
+    <div class="library-heading" hidden>
+      <h2 class="latest-title">最近文章</h2>
+      <div class="views" hidden>
+        <button type="button" aria-pressed="true" aria-controls="latest">最近文章</button>
+        <button type="button" aria-pressed="false" aria-controls="series">按系列</button>
+      </div>
+      <button type="button" class="open-archive" aria-haspopup="dialog" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>
+        <span>全部文章</span>
+      </button>
     </div>
     <template id="figure">
       <svg class="article-art" viewBox="0 0 72 56" aria-hidden="true" focusable="false"><use></use></svg>
     </template>
     <div id="latest" hidden>
-      <h2 class="latest-title">最近文章</h2>
       <ol class="timeline"></ol>
       <nav class="pager" aria-label="文章分页" hidden></nav>
       <span class="visually-hidden" role="status"></span>
@@ -98,7 +104,7 @@
     <section class="site-count" id="map" aria-labelledby="map-title">
       <div class="map-heading">
         <h2 id="map-title">访客地图</h2>
-        <p class="pageview-total" hidden>全站浏览量 <output id="pageview-total" aria-live="polite"></output></p>
+        <p class="pageview-total" hidden><span class="visually-hidden">全站</span>浏览量 <output id="pageview-total" aria-live="polite"></output></p>
       </div>
       <div class="visitor-map">
         <div class="map-viewport" role="group" aria-label="地图视图">

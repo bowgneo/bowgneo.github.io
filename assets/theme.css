@@ -38,19 +38,24 @@
   position: absolute;
   top: calc(100% + .44rem);
   right: 0;
-  min-width: 8.3rem;
-  padding: .32rem;
+  width: min(15.5rem, 100vw - 2.5rem);
+  padding: .38rem;
   border: 1px solid var(--line);
   background: var(--surface, var(--paper));
   border-radius: .7rem;
   box-shadow: 0 6px 24px #210e0014, 0 2px 4px #210e0009;
 }
+#theme-options:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .12rem;
+}
 #theme-options button {
   display: flex;
   align-items: center;
-  gap: .7rem;
+  gap: .57rem;
   width: 100%;
-  padding: .55rem .7rem;
+  padding: .65rem .68rem;
   border: 0;
   border-radius: .4rem;
   background: transparent;
@@ -63,15 +68,13 @@
 #theme-options button:is(:hover, :focus-visible) { background: var(--cover, #edf2f5); }
 #theme-options button::before {
   content: "";
-  width: .94rem;
-  height: .94rem;
+  width: 1.18rem;
+  height: 1.18rem;
+  flex: none;
   border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 1px #70482142, 0 0 0 1px #ffffff3b;
+  background: linear-gradient(135deg, var(--canvas) 56%, var(--spot) 57%);
+  box-shadow: inset 0 0 0 1px #15273a2b, 0 0 0 1px #ffffff38;
 }
-#theme-options [data-color="light"] { --swatch: #fdfdfa; }
-#theme-options [data-color="warm"] { --swatch: #eac18e; }
-#theme-options [data-color="dark"] { --swatch: #292b2a; }
 #theme-options [aria-pressed="true"]::after {
   content: "";
   width: .32rem;
@@ -98,8 +101,10 @@
     min-height: 100%;
   }
   body { background: transparent; }
-  :root[data-theme="warm"] {
-    color-scheme: only light;
+  :root[data-theme] { color-scheme: only light; }
+  /* Each swatch draws from the same palette as the page it previews. */
+  [data-color="light"]::before { --canvas: #fdfdfa; --spot: #e45a2d; }
+  :root[data-theme="warm"], [data-color="warm"]::before {
     --canvas: #faf1df;
     --surface: #fff8eb;
     --ink: #3c2c21;
@@ -111,7 +116,31 @@
     --cover: #f2e5cf;
     --visit-rgb: 171 75 30;
   }
-  :root[data-theme="dark"] {
+  :root[data-theme="sage"], [data-color="sage"]::before {
+    --canvas: #edf4ec;
+    --surface: #f7fbf6;
+    --ink: #1c342b;
+    --body: #365245;
+    --muted: #546c60;
+    --line: #ceded0;
+    --accent: #20654e;
+    --spot: #308466;
+    --cover: #dfece0;
+    --visit-rgb: 32 101 78;
+  }
+  :root[data-theme="mist"], [data-color="mist"]::before {
+    --canvas: #edf3fb;
+    --surface: #f8fbff;
+    --ink: #1c304a;
+    --body: #374f6a;
+    --muted: #546980;
+    --line: #cfddea;
+    --accent: #275e9b;
+    --spot: #427fc3;
+    --cover: #dee9f6;
+    --visit-rgb: 39 94 155;
+  }
+  :root[data-theme="dark"], [data-color="dark"]::before {
     color-scheme: dark;
     --canvas: #181918;
     --surface: #232422;
@@ -124,15 +153,40 @@
     --cover: #282a27;
     --visit-rgb: 255 154 109;
   }
-  :root:is([data-theme="dark"], [data-theme="warm"]) {
+  :root[data-theme="midnight"], [data-color="midnight"]::before {
+    color-scheme: dark;
+    --canvas: #14192a;
+    --surface: #1c2339;
+    --ink: #e8ecff;
+    --body: #c4cde6;
+    --muted: #a0accb;
+    --line: #303954;
+    --accent: #bdb5ff;
+    --spot: #a79afa;
+    --cover: #232b43;
+    --visit-rgb: 181 168 255;
+  }
+  :root[data-theme]:not([data-theme="light"]) {
     --paper: var(--canvas);
     --blue: var(--accent);
   }
-  :is([data-theme="dark"], [data-theme="warm"]) :is(.article, .landing) :is(code, pre, th) {
+  :root[data-theme]:not([data-theme="light"]) :is(.article, .landing) :is(code, pre, th) {
     background: var(--cover);
     border-color: var(--line);
   }
-  :is([data-theme="dark"], [data-theme="warm"]) :is(.intro, .cards p) { color: var(--muted); }
-  :is([data-theme="dark"], [data-theme="warm"]) .skip { background: var(--surface); }
+  :root[data-theme]:not([data-theme="light"]) :is(.intro, .cards p) { color: var(--muted); }
+  :root[data-theme]:not([data-theme="light"]) .skip { background: var(--surface); }
+
+  /* Blend the white paper in embedded SVG diagrams into the reading surface. */
+  :is([data-theme="sage"], [data-theme="mist"], [data-theme="midnight"]) :is(.article figure > a, .diagram-scroll, .thumbnail) {
+    background: var(--canvas);
+  }
+  :is([data-theme="sage"], [data-theme="mist"]) :is(.article figure, .thumbnail) img[src*=".svg"] {
+    mix-blend-mode: multiply;
+  }
+  [data-theme="midnight"] :is(.article figure, .thumbnail) img[src*=".svg"] {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
+  }
 }
 @media print { .theme-picker { display: none; } }
