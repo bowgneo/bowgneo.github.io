@@ -92,8 +92,14 @@
 }
 
 @media screen {
+  /* One continuous background for the viewport, including the page margins. */
+  :root {
+    background: var(--canvas, var(--paper));
+    min-height: 100%;
+  }
+  body { background: transparent; }
   :root[data-theme="warm"] {
-    color-scheme: light;
+    color-scheme: only light;
     --canvas: #faf1df;
     --surface: #fff8eb;
     --ink: #3c2c21;

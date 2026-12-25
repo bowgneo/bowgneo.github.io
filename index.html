@@ -8,12 +8,12 @@
   <title>grant · 推理工程笔记</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://bowgneo.github.io/">
-  <link rel="stylesheet" href="style.css?v=paper-5">
-  <link rel="stylesheet" href="assets/theme.css?v=paper-3">
+  <link rel="stylesheet" href="style.css?v=paper-6">
+  <link rel="stylesheet" href="assets/theme.css?v=paper-6">
   <script src="assets/theme.js?v=paper-3"></script>
   <script src="assets/search.js?v=paper-4" defer></script>
-  <script src="assets/pageviews.js?v=paper-4" defer></script>
-  <script src="assets/library.js?v=paper-4" defer></script>
+  <script src="assets/pageviews.js?v=paper-6" defer></script>
+  <script src="assets/library.js?v=paper-6" defer></script>
 </head>
 <body class="home-page">
 <a class="skip-link" href="#main">跳到正文</a>
@@ -42,7 +42,8 @@
     <div id="latest" hidden>
       <h2 class="latest-title">最近文章</h2>
       <ol class="timeline"></ol>
-      <button type="button" class="older" aria-expanded="false" hidden>更早的文章 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <nav class="pager" aria-label="文章分页" hidden></nav>
+      <span class="visually-hidden" role="status"></span>
     </div>
     <section id="series" aria-label="文章系列">
       <h2>文章系列</h2>
@@ -61,7 +62,7 @@
           <li><a href="posts/ascend-parallel/02-collectives.html" data-date="2026-12-04" data-figure="collective">集合通信原语</a></li>
           <li><a href="posts/ascend-parallel/03-dp.html" data-date="2026-12-07" data-figure="router">DP 部署与请求分发</a></li>
           <li><a href="posts/ascend-parallel/04-dp-sync.html" data-date="2026-12-19" data-figure="parallel">MoE 推理中的 DP 同步与 Dummy Forward</a></li>
-          <li><a href="posts/ascend-parallel/04-tp.html" data-date="2026-12-24" data-figure="table">一个 Transformer 层如何做张量并行（TP）？</a></li>
+          <li><a href="posts/ascend-parallel/04-tp.html" data-date="2026-12-24" data-figure="tensor">一个 Transformer 层<wbr>如何做张量并行（TP）？</a></li>
         </ol>
         <a class="directory" href="posts/ascend-parallel/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </details>

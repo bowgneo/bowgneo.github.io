@@ -5,13 +5,14 @@
   const library = series.parentElement;
   const sidebar = document.querySelector('.sidebar');
   const timeline = recent.querySelector('ol');
-  const older = recent.querySelector('.older');
+  const pager = recent.querySelector('.pager');
+  const status = recent.querySelector('[role="status"]');
   const figure = document.getElementById('figure').content.firstElementChild;
-  const chapters = [];
-  const limit = 6;
   const wide = matchMedia('(min-width: 64rem)');
+  const pageSize = 6;
+  const chapters = [];
 
-  // The series index supplies both views and the search catalog.
+  // Keep the series order for chapter numbers and the publication date for the index.
   for (const group of series.querySelectorAll('.series-card')) {
     const name = group.dataset.shortName || group.querySelector('summary span').textContent;
     group.querySelectorAll('[data-date]').forEach((link, i) => {
@@ -19,55 +20,102 @@
     });
   }
   chapters.sort((a, b) => b.link.dataset.date.localeCompare(a.link.dataset.date));
-  const rows = chapters.map(({ link: chapter, name, number }, index) => {
-    const item = document.createElement('li');
-    const link = chapter.cloneNode(false);
+  const pages = Math.max(1, Math.ceil(chapters.length / pageSize));
+  let currentPage;
+
+  function articleRow({ link: chapter, name, number }, featured) {
+    const row = document.createElement('li');
+    const link = chapter.cloneNode(true);
     const title = document.createElement('span');
-    title.textContent = chapter.textContent;
+    title.className = 'post-title';
+    title.append(...link.childNodes);
     const label = document.createElement('small');
     label.textContent = `${name} · 第 ${number} 篇`;
     const date = document.createElement('time');
     date.dateTime = chapter.dataset.date;
-    date.textContent = date.dateTime.slice(5).replace('-', '.');
+    date.textContent = (featured ? date.dateTime : date.dateTime.slice(5)).replaceAll('-', '.');
     if (chapter.dataset.figure) {
       const art = figure.cloneNode(true);
-      art.querySelector('use').setAttribute('href', 'assets/diagrams.svg#' + chapter.dataset.figure);
+      art.querySelector('use').setAttribute('href', 'assets/diagrams.svg?v=6#' + chapter.dataset.figure);
       link.append(art);
     }
     link.append(title, label, date);
-    item.hidden = index >= limit;
-    item.append(link);
-    timeline.append(item);
-    return item;
-  });
+    if (featured) {
+      row.className = 'featured';
+      const read = document.createElement('span');
+      read.className = 'read-article';
+      read.setAttribute('aria-hidden', 'true');
+      read.textContent = '阅读全文';
+      link.append(read);
+    }
+    row.append(link);
+    return row;
+  }
 
-  older.hidden = rows.length <= limit;
-  older.addEventListener('click', () => {
-    const expand = older.getAttribute('aria-expanded') === 'false';
-    older.setAttribute('aria-expanded', expand);
-    older.firstChild.textContent = expand ? '收起 ' : '更早的文章 ';
-    for (const row of rows.slice(limit)) row.hidden = !expand;
-    if (expand) rows[limit].querySelector('a').focus({ preventScroll: true });
-  });
+  function pageLink(page, label) {
+    const active = page === currentPage;
+    const disabled = page < 1 || page > pages;
+    const node = document.createElement(active || disabled ? 'span' : 'a');
+    node.textContent = label || page;
+    if (label) node.className = page < currentPage ? 'previous' : 'next';
+    else node.setAttribute('aria-label', `第 ${page} 页`);
+    if (active) node.setAttribute('aria-current', 'page');
+    else if (disabled) node.setAttribute('aria-disabled', 'true');
+    else {
+      const url = new URL(location.href);
+      url.hash = '';
+      if (page === 1) url.searchParams.delete('page');
+      else url.searchParams.set('page', page);
+      node.href = url.href;
+    }
+    return node;
+  }
 
-  function select(bySeries) {
+  function renderPage() {
+    const requested = Number(new URLSearchParams(location.search).get('page'));
+    const page = Number.isInteger(requested) ? Math.min(pages, Math.max(1, requested)) : 1;
+    if (currentPage === page) return;
+    currentPage = page;
+    const start = (page - 1) * pageSize;
+    timeline.start = start + 1;
+    timeline.replaceChildren(...chapters.slice(start, start + pageSize)
+      .map((entry, index) => articleRow(entry, start + index === 0)));
+    pager.hidden = pages < 2;
+    if (pager.hidden) return;
+    const first = Math.max(1, Math.min(page - 2, pages - 4));
+    const numbers = [];
+    for (let n = first; n <= Math.min(first + 4, pages); n++) numbers.push(pageLink(n));
+    pager.replaceChildren(pageLink(page - 1, '上一页'), ...numbers, pageLink(page + 1, '下一页'));
+    status.textContent = `共 ${chapters.length} 篇文章，第 ${page} 页，共 ${pages} 页`;
+  }
+
+  function sync() {
+    const bySeries = location.hash === '#series';
     series.hidden = !wide.matches && !bySeries;
     recent.hidden = !wide.matches && bySeries;
     for (const button of views.children) {
       const panel = document.getElementById(button.getAttribute('aria-controls'));
       button.setAttribute('aria-pressed', String(!panel.hidden));
     }
+    renderPage();
   }
+
+  pager.addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    history.pushState(null, '', link.href);
+    sync();
+    timeline.querySelector('a').focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
 
   for (const button of views.children) {
     button.addEventListener('click', () => {
       const bySeries = button.getAttribute('aria-controls') === 'series';
-      select(bySeries);
       history.replaceState(null, '', bySeries ? '#series' : location.pathname + location.search);
+      sync();
     });
-  }
-  function sync() {
-    select(location.hash === '#series');
   }
   // Keep the keyboard order aligned with the visible columns.
   function arrange() {
@@ -77,5 +125,6 @@
   }
   arrange();
   wide.addEventListener('change', arrange);
+  addEventListener('popstate', sync);
   addEventListener('hashchange', sync);
 })();

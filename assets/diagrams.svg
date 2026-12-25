@@ -23,7 +23,50 @@
       <ellipse rx="12" ry="5.5"/>
       <path d="M-12 6a12 5.5 0 0 0 24 0" fill="none"/>
     </g>
+    <g id="tile">
+      <path d="m0-32 60 32v10L0 42-60 10V0Z"/>
+      <path d="M0 32v10M0 32 60 0M0 32-60 0" fill="none"/>
+      <path d="m0 32 60-32v10L0 42Z" stroke="none" fill="currentColor" opacity=".32"/>
+      <path d="m-55 6 50 27m-50-24 50 27" fill="none" stroke-width=".9"/>
+    </g>
+    <g id="lattice" fill="none" stroke-width="1.15">
+      <path d="m-45-8 60 32M-30-16 30 16M-15-24 45 8"/>
+      <path d="m45-8-60 32M30-16-30 16M15-24-45 8"/>
+    </g>
+    <g id="processor">
+      <path d="m-60 8 60-32 60 32v7L0 47-60 15Z"/>
+      <path d="M-60 8 0 40 60 8M0 40v7M-48 8 0-18 48 8 0 34Z" fill="none"/>
+      <path d="m0 40 60-32v7L0 47Z" fill="currentColor" opacity=".4" stroke="none"/>
+      <g transform="translate(0 -8) scale(.68)" stroke-width="2.25">
+        <use href="#tile"/>
+        <path d="m-60 0 30-16L30 16 0 32Z" stroke="none" fill="currentColor" opacity=".86"/>
+        <use href="#lattice" stroke-width="1.6"/>
+      </g>
+    </g>
   </defs>
+
+  <!-- Two shards of the same matrix sent to separate processors. -->
+  <g id="tensor" transform="scale(.25)" stroke-width="1.7">
+    <g fill="none" stroke-dasharray="3 5" stroke-width="1.25">
+      <path d="M6 101V71L72 36l39 21m-39-21V14m-5 5 5-5 5 5M14 160l58 31 59-31"/>
+      <path d="m216 18 34 18m-34 169 61-33v-21M217 107v10"/>
+    </g>
+    <g stroke="currentColor" fill="none" stroke-width="2.6">
+      <path d="M119 104h31V61h14m-6-6 6 6-6 6M150 104v61h14m-6-6 6 6-6 6"/>
+      <circle cx="150" cy="104" r="3.4" fill="currentColor"/>
+    </g>
+    <g transform="translate(72 96)">
+      <use href="#tile" y="36"/>
+      <use href="#tile" y="18"/>
+      <use href="#tile"/>
+      <path d="M0-32 60 0 30 16-30-16Z" fill="currentColor" stroke="none" opacity=".87"/>
+      <path d="M-60 0-30-16 30 16 0 32Z" fill="currentColor" stroke="none" opacity=".15"/>
+      <use href="#lattice"/>
+      <path d="m-30-16 60 32M0-32 60 0 0 32-60 0Z" fill="none"/>
+    </g>
+    <use href="#processor" transform="translate(221 54) scale(-.88 .88)"/>
+    <use href="#processor" transform="translate(221 158) scale(.88)"/>
+  </g>
 
   <g id="queue">
     <use href="#block" x="14" y="32"/>

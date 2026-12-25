@@ -42,22 +42,18 @@ async function loadVisitorMap(stats) {
     const response = await fetch('assets/visitor-countries.json?v=region-points');
     if (!response.ok) throw new Error('Map unavailable');
     const atlas = await response.json();
-    const counts = await stats;
     const regionNames = new Intl.DisplayNames(['zh-CN'], { type: 'region' });
-    const max = Math.max(1, ...Object.values(counts ?? {}));
     const ns = 'http://www.w3.org/2000/svg';
     const map = document.createElementNS(ns, 'svg');
     map.setAttribute('viewBox', atlas.viewBox);
     map.setAttribute('role', 'group');
     map.setAttribute('aria-label', '访客地图，悬停或点按地区查看浏览量');
 
-    for (const [code, geometry] of Object.entries({ ...atlas.regions, ...atlas.points })) {
-      const count = counts?.[code] ?? 0;
+    const regions = new Map();
+    function drawRegion(code, geometry) {
       const point = Array.isArray(geometry);
-      if (point && !count) continue;
       const region = document.createElementNS(ns, point ? 'circle' : 'path');
-      const name = regionNames.of(code);
-      region.setAttribute('aria-label', counts ? `${name} · ${count.toLocaleString('zh-CN')} 次浏览` : name);
+      region.setAttribute('aria-label', regionNames.of(code));
       region.setAttribute('role', 'img');
       if (point) {
         region.setAttribute('cx', geometry[0]);
@@ -65,15 +61,15 @@ async function loadVisitorMap(stats) {
       } else {
         region.setAttribute('d', geometry);
       }
-      if (count > 0) {
-        region.setAttribute('tabindex', '0');
-        region.style.setProperty('--country-fill', `rgb(var(--visit-rgb, 38 95 147) / ${0.35 + 0.65 * Math.sqrt(count / max)})`);
-      }
+      regions.set(code, region);
       map.append(region);
     }
+    for (const [code, shape] of Object.entries(atlas.regions)) drawRegion(code, shape);
 
+    let current;
     function show(event) {
-      const caption = event.target.closest('path, circle')?.getAttribute('aria-label');
+      current = event.target.closest('path, circle');
+      const caption = current?.getAttribute('aria-label');
       tooltip.hidden = !caption;
       if (caption) tooltip.textContent = caption;
     }
@@ -90,6 +86,24 @@ async function loadVisitorMap(stats) {
     });
     plot.querySelector('img').replaceWith(map);
     enableMapNavigation(plot, map, tooltip);
+
+    // The atlas and zoom controls work even while the counter is loading.
+    const counts = await stats;
+    if (!counts) return;
+    const max = Math.max(1, ...Object.values(counts));
+    for (const [code, point] of Object.entries(atlas.points)) {
+      if (counts[code]) drawRegion(code, point);
+    }
+    for (const [code, region] of regions) {
+      const count = counts[code] ?? 0;
+      const caption = `${regionNames.of(code)} · ${count.toLocaleString('zh-CN')} 次浏览`;
+      region.setAttribute('aria-label', caption);
+      if (current === region && !tooltip.hidden) tooltip.textContent = caption;
+      if (count > 0) {
+        region.setAttribute('tabindex', '0');
+        region.style.setProperty('--country-fill', `rgb(var(--visit-rgb) / ${0.35 + 0.65 * Math.sqrt(count / max)})`);
+      }
+    }
   } catch {
     tooltip.textContent = '互动地图暂不可用';
     tooltip.hidden = false;
