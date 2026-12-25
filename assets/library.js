@@ -63,6 +63,15 @@
     return row;
   }
 
+  function pageURL(page) {
+    const url = new URL(location.href);
+    url.hash = '';
+    // On narrow screens the plain homepage opens the series, so page 1 needs an explicit link.
+    if (page === 1 && wide.matches) url.searchParams.delete('page');
+    else url.searchParams.set('page', page);
+    return url;
+  }
+
   function pageLink(page, label) {
     const active = page === currentPage;
     const disabled = page < 1 || page > pages;
@@ -72,25 +81,19 @@
     else node.setAttribute('aria-label', `第 ${page} 页`);
     if (active) node.setAttribute('aria-current', 'page');
     else if (disabled) node.setAttribute('aria-disabled', 'true');
-    else {
-      const url = new URL(location.href);
-      url.hash = '';
-      if (page === 1) url.searchParams.delete('page');
-      else url.searchParams.set('page', page);
-      node.href = url.href;
-    }
+    else node.href = pageURL(page).href;
     return node;
   }
 
-  function renderPage() {
-    const requested = Number(new URLSearchParams(location.search).get('page'));
+  function renderPage(requested) {
     const page = Number.isInteger(requested) ? Math.min(pages, Math.max(1, requested)) : 1;
-    if (currentPage === page) return;
-    currentPage = page;
-    const start = (page - 1) * pageSize;
-    timeline.start = start + 1;
-    timeline.replaceChildren(...chapters.slice(start, start + pageSize)
-      .map((entry, index) => articleRow(entry, start + index === 0)));
+    if (currentPage !== page) {
+      currentPage = page;
+      const start = (page - 1) * pageSize;
+      timeline.start = start + 1;
+      timeline.replaceChildren(...chapters.slice(start, start + pageSize)
+        .map((entry, index) => articleRow(entry, start + index === 0)));
+    }
     pager.hidden = pages < 2;
     if (pager.hidden) return;
     const first = Math.max(1, Math.min(page - 2, pages - 4));
@@ -101,14 +104,15 @@
   }
 
   function sync() {
-    const bySeries = location.hash === '#series';
+    const requested = new URLSearchParams(location.search).get('page');
+    const bySeries = location.hash === '#series' || (requested === null && location.hash !== '#latest');
     series.hidden = !wide.matches && !bySeries;
     recent.hidden = !wide.matches && bySeries;
     for (const button of views.children) {
       const panel = document.getElementById(button.getAttribute('aria-controls'));
       button.setAttribute('aria-pressed', String(!panel.hidden));
     }
-    renderPage();
+    renderPage(Number(requested));
   }
 
   pager.addEventListener('click', event => {
@@ -124,7 +128,7 @@
   for (const button of views.children) {
     button.addEventListener('click', () => {
       const bySeries = button.getAttribute('aria-controls') === 'series';
-      history.replaceState(null, '', bySeries ? '#series' : location.pathname + location.search);
+      history.replaceState(null, '', bySeries ? '#series' : pageURL(currentPage));
       sync();
     });
   }
