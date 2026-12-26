@@ -266,21 +266,42 @@ def update_connector_output(
         if self._heartbeat_thread is not None:
             # 各 rank 的读取结果已汇总，停止为这条请求续租
             self._heartbeat_thread.remove_request(req_id)
-        # 用 D 的请求 ID 取出通知 P 所需的地址、端口和请求 ID
+        # 用 D 的请求 ID 查到 P 的地址、端口和 P 的请求 ID
         remote = self._reqs_recv_info.pop(req_id, None)
         if remote is not None:
             ...
             self._recving_thread.add_request(*remote)
-            ...</code></pre>
-<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L163-L202">EngineCore 创建 Executor 和 Scheduler</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L172-L180">Scheduler 创建 Connector</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/executor/multiproc_executor.py#L494-L507">MultiprocExecutor 汇总输出</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_connector/utils.py#L83-L106">按请求统计完成的 rank</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_connector/utils.py#L137-L142">汇总 finished_recving</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L728-L739">EngineCore 将结果交给 Scheduler</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3715-L3716">Scheduler 调用 Connector</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L527-L568">按 D 的请求 ID 保存 P 的 remote_request_id</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L687-L710">停止续租并提交通知</a></p>
-<p>通知线程向 P 发送 <code>DONE_RECVING_MSG</code>，其中的请求 ID 就是<a href="#read-setup">分配目标 block 时保存的 <code>remote_request_id</code></a>。</p>
-<pre><code class="language-python"># D 端的 MooncakeSchedulerRecvingThread
+            ...
+
+# D 端的 MooncakeSchedulerRecvingThread
+def add_request(self, remote_host: str, remote_port: int, request_id: str) -&gt; None:
+    # 这里只把通知放入队列，request_id 是 P 返回的 remote_request_id
+    self.request_queue.put((remote_host, remote_port, request_id))</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L163-L202">EngineCore 创建 Executor 和 Scheduler</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L172-L180">Scheduler 创建 Connector</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/executor/multiproc_executor.py#L494-L507">MultiprocExecutor 汇总输出</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_connector/utils.py#L83-L106">按请求统计完成的 rank</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_connector/utils.py#L137-L142">汇总 finished_recving</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L728-L739">EngineCore 将结果交给 Scheduler</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3715-L3716">Scheduler 调用 Connector</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L527-L568">按 D 的请求 ID 保存 P 的 remote_request_id</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L687-L710">停止续租并提交通知</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L300-L301">通知入队</a></p>
+<p>通知入队后，Scheduler 就可以继续调度。后台线程从 <code>request_queue</code> 取出 P 的地址、端口和<a href="#read-setup">请求 ID</a>，向 P 发送 <code>DONE_RECVING_MSG</code>，再等待 P 回复 <code>ACK</code>。</p>
+<pre id="pull-done-queue"><code class="language-python"># D 端的 MooncakeSchedulerRecvingThread
+def run(self) -&gt; None:
+    ...
+    try:
+        while not self.stop_event.is_set():
+            request = self.request_queue.get()
+            try:
+                if request is None or self.stop_event.is_set():
+                    break
+                self._send_done_recving(*request)
+            except Exception:
+                ...
+            finally:
+                self.request_queue.task_done()
+    finally:
+        ...
+
 def _send_done_recving(
     self, remote_host: str, remote_port: int, request_id: str
 ) -&gt; None:
-    ...
+    path = make_zmq_path("tcp", remote_host, remote_port)
+    sock = self._get_remote_socket(path)
     try:
-        # request_id 取自 P 返回的 remote_request_id
         ensure_zmq_send(
             sock,
             self.encoder.encode((DONE_RECVING_MSG, request_id)),
@@ -292,7 +313,7 @@ def _send_done_recving(
     except Exception:
         ...
     ...</code></pre>
-<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L300-L301">通知入队</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L321-L339">后台线程取出通知</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L353-L368">向 P 发送 DONE_RECVING_MSG</a></p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L321-L339">后台线程取出通知</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L353-L368">向 P 发送 DONE_RECVING_MSG</a></p>
 <h2 id="release">源 block 的回收</h2>
 <p><strong>P 收到 <code>DONE_RECVING_MSG</code> 就可以回收源 block，无需等 D 完成 decode。</strong> 如果通知丢失，P 会继续保留这些 block，直到检测到租约过期。</p>
 <figure class="wide-timeline" id="pull-release">
