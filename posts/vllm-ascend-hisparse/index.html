@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="沿 vLLM 和 vLLM Ascend 主线，学习 HiSparse 的历史 KV 存储、按需回填和跨请求复用。">
+<meta name="description" content="从 GLM-5 的稀疏注意力出发，了解 vLLM Ascend 的 HiSparse 如何管理 KV Cache。">
 <title>vLLM Ascend HiSparse · grant</title>
 <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-ascend-hisparse/">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -21,29 +21,11 @@
 </header>
 <main id="main" class="catalog">
 <h1>vLLM Ascend HiSparse</h1>
-<p>32K 上下文中，GLM-5 每次只选取 2048 个位置参与稀疏注意力计算。所有 token 的 Main KV 都要常驻显存吗？本系列从 GLM-5 的稀疏注意力讲起，沿着 vLLM 和 vLLM Ascend 的源码看 HiSparse 如何回收显存、按需读回 KV。</p>
+<p>32K 上下文里，GLM-5 的稀疏注意力每次只用到 2048 个位置的 Main KV。其余位置的 KV 还要留在显存里吗？</p>
 <section id="chapters" class="chapters">
-<h2>课程目录<small>第 2 至 8 课为规划</small></h2>
+<h2>系列目录</h2>
 <a id="background" class="first" href="01-decode.html"><i>01</i>为什么要引入 HiSparse</a>
-<details id="layout"><summary><i>02</i><span>如何定位一个 token 的 KV？</span></summary><div class="inner"><p>从 Indexer 返回的序列位置出发，查看 Host、Resident 和 Hot 的映射关系，找到对应的 Main KV 在主机和 NPU 上的存储位置。</p>
-<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/layout.py#L227-L336">缓存布局</a> · <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/binding.py#L311-L427">绑定缓存和表</a></p></div></details>
-<details id="mirror"><summary><i>03</i><span>Prefill 写完一层，主机上的副本就能用了吗？</span></summary><div class="inner"><p>把一次跨页写入拆成两段，看 Scheduler 怎么给出源偏移量和目标偏移量。再跟第 0、1 层的写入，找到 Worker 发起拷贝和确认完成的位置。</p>
-<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/coordinator.py#L843-L895">build_row_mirrors</a> · <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/distributed/kv_transfer/kv_connector/v1/hisparse/worker.py#L756-L805">提交拷贝和记录事件</a></p></div></details>
-<details id="release"><summary><i>04</i><span>旧页什么时候能分给别的请求？</span></summary><div class="inner"><p>跟踪一次写回的入队与完成回执。等块池把 block 27 分出去，看看原请求的哪一项映射需要更新。</p>
-<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/coordinator.py#L991-L1064">回执计数</a> · <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/coordinator.py#L432-L499">解除固定和驱逐</a></p></div></details>
-<details id="union"><summary><i>05</i><span>多个 Query 选中同一位置，KV 要重复搬运吗？</span></summary><div class="inner"><p>同一请求的多个 Query 可以共享 Hot 缓存。对照 Resolver 返回的缓存索引和搬运清单，看看重复选中的位置如何去重。</p>
-<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/tests/e2e/nightly/single_node/ops/singlecard_ops/test_hisparse_resolve_residency.py#L72-L136">Resolver 参考实现</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/ops/triton/hisparse.py#L136-L157">按 token 回填 KV</a></p></div></details>
-<details id="prefetch"><summary><i>06</i><span>两层共用 Top-K，能提前取下一层的 KV 吗？</span></summary><div class="inner"><p>换到共享 Indexer 的相邻两层。沿计算流和拷贝流看每层等哪个事件，再对照混合批次和 Ascend C8 分支。</p>
-<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/runtime.py#L1092-L1151">组内预取</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/hisparse/ascend_hisparse_cache_handle.py#L98-L181">C8 重叠执行</a></p></div></details>
-<details id="pd"><summary><i>07</i><span>P/D 分离时，D 收完 KV 还在等什么？</span></summary><div class="inner"><p>在 D 上把 HiSparseConnector 和 MooncakeConnectorV2 组合起来。分别跟踪 Main KV 和 Indexer 的落点，区分 P 收到确认、D 恢复尾页和请求重新参与调度的时刻。</p>
-<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/distributed/kv_transfer/ascend_multi_connector.py#L232-L240">接收回执</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/hisparse/connector.py#L37-L55">等待恢复的请求</a></p></div></details>
-<details id="store"><summary><i>08</i><span>命中前缀后，还要从 AscendStore 取哪些 KV？</span></summary><div class="inner"><p>回到单机混部，先让相同前缀命中本地缓存，再让它只留在外部池里。沿两次请求对照 Host、Indexer 的加载和 Decode 中的 Hot 命中。</p>
-<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/hisparse/layout.py#L179-L213">注册哪些缓存</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/docs/source/user_guide/feature_guide/hisparse.md#L384-L399">区分命中来源</a></p></div></details>
-<details id="baseline"><summary>main<span>源码版本与验证范围</span></summary><div class="inner">
-<p>2026 年 12 月 25 日取两个上游 main 的快照。沿 <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/docs/design/hisparse.md">vLLM Core · 59e27f24</a> 看调度和缓存管理，沿 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/docs/source/user_guide/feature_guide/hisparse.md">vLLM Ascend · 32990265</a> 看 NPU 上的 SFA。以 950、BF16、Runner V2 和 eager Host 镜像为主，另列 C8 分支。</p>
-<p>两个仓库独立更新。Ascend 当时<a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/.github/vllm-main-verified.commit#L1">记录的 Core 验证点</a>为 <a href="https://github.com/vllm-project/vllm/commit/c966421b26cc6fbb0bbaffdd97eaf24235f0a099">c966421b</a>。这里对读两个 main 的源码。第一篇采用 <a href="https://huggingface.co/zai-org/GLM-5/blob/main/config.json">GLM-5 的配置</a>。<a href="assets/01-kv-check.py" download>CPU 验证脚本</a>计算单层 Main KV 的数据量，并用 Ascend 的参考实现检查缓存查找和回填。未在 NPU 上运行模型或测量性能。</p>
-<p>后续按合入 main 的行为变化修订。优先跟踪回执与页面释放条件、Resolver 的输出、C8 的预取条件、P/D 恢复和 AscendStore 传输范围。未合入的分支单独观察。</p>
-</div></details>
-</section></main>
-<script>function showChapter(){const el=document.getElementById(location.hash.slice(1));if(el&&el.matches('details'))el.open=true}addEventListener('hashchange',showChapter);showChapter()</script>
+</section>
+<p class="sources" id="baseline">源码版本 · <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/docs/design/hisparse.md">vLLM 59e27f24</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/docs/source/user_guide/feature_guide/hisparse.md">vLLM Ascend 32990265</a></p>
+</main>
 </body></html>

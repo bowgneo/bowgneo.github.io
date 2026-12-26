@@ -162,17 +162,7 @@ return self.apply_indexer_rope(q_li, cos, sin)</code></pre>
 
 <p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/vllm_ascend/attention/sfa_hisparse.py#L839-L858">定位选中的 KV</a> · <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/vllm/v1/hisparse/runtime.py#L1081-L1090">按需读回</a> · <a href="assets/01-kv-check.py" download>CPU 验证脚本</a></p>
 </article>
-    <nav class="pagination" aria-label="文章导航"><a href="index.html">← 系列目录</a><a class="next" href="index.html#layout">下一篇预告 →<br>如何定位一个 token 的 KV？</a></nav>
-    <details class="downloads"><summary>下载 Excalidraw 图稿</summary>
-      <a href="assets/01-glm-storage.excalidraw" download>8K 和 32K 上下文的 Main KV 存储量与读取量</a>
-      <a href="assets/01-glm-select.excalidraw" download>同一位置的 Indexer K 和 Main KV</a>
-      <a href="assets/01-glm-query.excalidraw" download>从隐藏状态到 32 个 Query</a>
-      <a href="assets/01-glm-coefficients.excalidraw" download>从隐藏状态到 32 个打分系数</a>
-      <a href="assets/01-glm-score.excalidraw" download>Indexer 如何计算每个位置的分数</a>
-      <a href="assets/01-kv-volume.excalidraw" download>单层 Main KV 的容量与一次注意力计算用到的数据量</a>
-      <a href="assets/01-hbm-use.excalidraw" download>HiSparse 如何减少 Main KV 占用的显存</a>
-      <a href="assets/01-topk-misses.excalidraw" download>Top-K 中需要从主机读回的 Main KV</a>
-    </details>
+    <nav class="pagination" aria-label="文章导航"><a href="index.html">← 系列目录</a></nav>
   </main>
 </body>
 </html>
