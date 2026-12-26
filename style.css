@@ -1,15 +1,5 @@
 :root {
   color-scheme: light;
-  --canvas: #fdfdfa;
-  --surface: #fff;
-  --ink: #242420;
-  --body: #42433e;
-  --muted: #6d6f68;
-  --visit-rgb: 195 78 37;
-  --line: #e5e5df;
-  --accent: #b54620;
-  --spot: #e45a2d;
-  --cover: #f3f3ee;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
   --serif: Georgia, "Noto Serif SC", "Songti SC", "Source Han Serif SC", serif;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
@@ -390,7 +380,7 @@ details[open] > summary .icon { transform: rotate(-90deg); }
 .map-viewport[data-dragging] { cursor: grabbing; }
 .map-viewport img, .map-viewport svg { display: block; width: 100%; height: auto; }
 .map-viewport img { filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; }
-:is([data-theme="dark"], [data-theme="midnight"]) .map-viewport img {
+[data-theme="dark"] .map-viewport img {
   filter: grayscale(1) contrast(1.2) invert(1);
   mix-blend-mode: screen;
 }

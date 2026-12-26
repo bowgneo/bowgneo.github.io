@@ -1,10 +1,13 @@
 (() => {
   const key = 'grant-theme';
   const themes = {
-    light: '浅色', warm: '暖色',
-    sage: '松绿', mist: '雾蓝',
-    dark: '深色', midnight: '午夜',
+    sage: '松绿', light: '浅色',
+    dark: '深色', mist: '雾蓝',
   };
+  const replacements = new Map([
+    ['warm', 'sage'], ['lilac', 'mist'],
+    ['pine', 'dark'], ['ocean', 'dark'], ['midnight', 'dark'],
+  ]);
   const system = matchMedia('(prefers-color-scheme: dark)');
   const root = document.documentElement;
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -29,7 +32,11 @@
   }
 
   function sync() {
-    try { choice = localStorage.getItem(key); } catch { /* Keep this page's choice. */ }
+    try {
+      const saved = localStorage.getItem(key);
+      choice = replacements.get(saved) ?? saved;
+      if (choice !== saved) localStorage.setItem(key, choice);
+    } catch { /* Keep this page's choice. */ }
     apply();
   }
 

@@ -1,3 +1,16 @@
+/* Share the same default palette across the homepage, catalogs and readers. */
+:root, [data-color="light"]::before {
+  --canvas: #fdfdfa;
+  --surface: #fff;
+  --ink: #242420;
+  --body: #42433e;
+  --muted: #6d6f68;
+  --visit-rgb: 195 78 37;
+  --line: #e5e5df;
+  --accent: #b54620;
+  --spot: #e45a2d;
+  --cover: #f3f3ee;
+}
 .theme-picker {
   position: relative;
   display: flex;
@@ -97,7 +110,9 @@
 @media screen {
   /* One continuous background for the viewport, including the page margins. */
   :root {
-    background: var(--canvas, var(--paper));
+    --paper: var(--canvas);
+    --blue: var(--accent);
+    background: var(--canvas);
     min-height: 100%;
   }
   body { background: transparent; }
@@ -122,19 +137,6 @@
   .skip:focus { z-index: 6; }
   :root[data-theme] { color-scheme: only light; }
   /* Each swatch draws from the same palette as the page it previews. */
-  [data-color="light"]::before { --canvas: #fdfdfa; --spot: #e45a2d; }
-  :root[data-theme="warm"], [data-color="warm"]::before {
-    --canvas: #faf1df;
-    --surface: #fff8eb;
-    --ink: #3c2c21;
-    --body: #584434;
-    --muted: #7d6953;
-    --line: #e6d6be;
-    --accent: #a44521;
-    --spot: #cf592a;
-    --cover: #f2e5cf;
-    --visit-rgb: 171 75 30;
-  }
   :root[data-theme="sage"], [data-color="sage"]::before {
     --canvas: #edf4ec;
     --surface: #f7fbf6;
@@ -172,38 +174,21 @@
     --cover: #282a27;
     --visit-rgb: 255 154 109;
   }
-  :root[data-theme="midnight"], [data-color="midnight"]::before {
-    color-scheme: dark;
-    --canvas: #14192a;
-    --surface: #1c2339;
-    --ink: #e8ecff;
-    --body: #c4cde6;
-    --muted: #a0accb;
-    --line: #303954;
-    --accent: #bdb5ff;
-    --spot: #a79afa;
-    --cover: #232b43;
-    --visit-rgb: 181 168 255;
-  }
-  :root[data-theme]:not([data-theme="light"]) {
-    --paper: var(--canvas);
-    --blue: var(--accent);
-  }
-  :root[data-theme]:not([data-theme="light"]) :is(.article, .landing) :is(code, pre, th) {
+  :root :is(.article, .landing) :is(pre, th, :not(pre) > code) {
     background: var(--cover);
     border-color: var(--line);
   }
-  :root[data-theme]:not([data-theme="light"]) :is(.intro, .cards p) { color: var(--muted); }
-  :root[data-theme]:not([data-theme="light"]) .skip { background: var(--surface); }
+  :root :is(.intro, .cards p) { color: var(--muted); }
+  :root .skip { background: var(--surface); }
 
   /* Blend the white paper in embedded SVG diagrams into the reading surface. */
-  :is([data-theme="sage"], [data-theme="mist"], [data-theme="midnight"]) :is(.article figure > a, .diagram-scroll, .thumbnail) {
+  :root :is(.article figure > a, .diagram-scroll, .thumbnail) {
     background: var(--canvas);
   }
-  :is([data-theme="sage"], [data-theme="mist"]) :is(.article figure, .thumbnail) img[src*=".svg"] {
+  :root:not([data-theme="dark"]) :is(.article figure, .thumbnail) img[src*=".svg"] {
     mix-blend-mode: multiply;
   }
-  [data-theme="midnight"] :is(.article figure, .thumbnail) img[src*=".svg"] {
+  [data-theme="dark"] :is(.article figure, .thumbnail) img[src*=".svg"] {
     filter: invert(1) hue-rotate(180deg);
     mix-blend-mode: screen;
   }
