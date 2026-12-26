@@ -431,9 +431,11 @@ def request_finished(
 ) -&gt; tuple[bool, dict[str, Any] | None]:
     params = request.kv_transfer_params
     ...
-    # 1. D 尚未安排 READ，可以停止续租
+    # 1. 停止为这条请求续租
     if (
+        # D（kv_consumer）初始化时已启动心跳线程，P（kv_producer）上该字段为 None
         self._heartbeat_thread is not None
+        # 请求还在 waiting 队列中，D 尚未安排 READ，因此这里查不到请求 ID
         and request.request_id not in self._reqs_recv_info
     ):
         self._heartbeat_thread.remove_request(request.request_id)
@@ -453,7 +455,7 @@ def request_finished(
         params["do_remote_prefill"] = False
         return False, None
     ...</code></pre>
-<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L610-L615">EngineCore 取消请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3151-L3167">Scheduler 处理取消</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L605-L648">取消时处理续租和完成通知</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L300-L301">通知入队</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L321-L329">后台线程发送通知</a></p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L610-L615">EngineCore 取消请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3151-L3167">Scheduler 处理取消</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L422-L445">D 端初始化心跳线程</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L605-L648">取消时处理续租和完成通知</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L300-L301">通知入队</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L321-L329">后台线程发送通知</a></p>
 <h4>已安排 READ，D 等所有 rank 读完再通知 P</h4>
 <p><strong>客户端取消请求后，Worker 已经发出的 READ 仍可能在执行。</strong>图中，D 的 rank 0 已经读完，rank 1 还在读取 P 上的 <code>block 24</code>。如果 P 提前把 <code>block 24</code> 分配给另一条请求，P Worker 就可能在 D 的 rank 1 读完之前，用新请求的 KV 覆盖这块内存。</p>
 <p>这条请求的所有源 block 共用一份租约。只要 rank 1 还在读，D 就要继续续租。等所有 rank 都读完，D 再<a href="#pull-recv-finished">停止续租并通知 P</a>。</p>
