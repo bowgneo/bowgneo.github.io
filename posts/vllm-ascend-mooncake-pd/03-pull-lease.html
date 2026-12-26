@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Pull 模式下，P 按请求保留源 KV block。D 在请求入队前登记续租，由心跳线程向 P 发送心跳，等各个 rank 读完后再通知 P 释放 block 引用。">
+  <title>Pull 模式下的源 block 租约 · MooncakeConnectorV2</title>
+<style>
+:root{color-scheme:light;--ink:#24384b;--muted:#677887;--line:#dce4e9;--blue:#265f93;--paper:#fffefa}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.95 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}header{max-width:820px;margin:auto;padding:28px 28px 18px;display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);font-size:13px}.brand{color:var(--ink);font-weight:650}.series-nav{max-width:820px;margin:26px auto 0;padding:0 28px;font-size:14px}.series-nav ol{margin:0;padding-left:1.5em}.series-nav li{margin:5px 0}.series-nav a{color:var(--muted)}.series-nav a[aria-current=page]{color:var(--blue);font-weight:650}main{min-width:0}.article{max-width:820px;margin:36px auto 0;padding:0 28px}h1{font-size:33px;line-height:1.5;letter-spacing:-.035em;margin:0 0 30px;font-weight:720}h2{font-size:24px;line-height:1.65;margin:50px 0 18px;font-weight:680}h3{font-size:20px;line-height:1.65;margin-top:28px}p{margin:17px 0}strong{font-weight:650}code{font:.84em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;background:#edf2f5;border-radius:3px;padding:2px 4px}pre{overflow:auto;background:#edf2f5;border-left:3px solid #b4c9d9;padding:18px 20px;font-size:14px;line-height:1.8}pre code{font-size:inherit;line-height:inherit;background:none;padding:0;overflow-wrap:normal}figure{width:100%;margin:32px 0}figure>a{display:block;border:1px solid var(--line);border-radius:7px;overflow:hidden}figure img{display:block;width:100%;max-width:100%;height:auto}.table-wrap{overflow-x:auto;margin:24px 0}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7}th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}th{background:#edf2f5}ol,ul{padding-left:1.4em}li{margin:9px 0}.article article>ul:last-child{font-size:14px}.pagination{display:flex;justify-content:space-between;gap:25px;border-top:1px solid var(--line);margin-top:40px;padding-top:22px;font-size:14px}.pagination a{max-width:48%}.pagination .next{margin-left:auto;text-align:right}.downloads{margin:28px 0 44px;font-size:13px;color:var(--muted)}.downloads summary{cursor:pointer}.downloads a{display:inline-block;margin:5px 18px 5px 0}.landing{max-width:820px;margin:52px auto 0;padding:0 28px 40px}.landing h1{font-size:39px;margin-bottom:20px}.intro{max-width:740px;color:#52697c;margin-bottom:34px}.cards{padding:0;list-style:none;margin:0}.cards li{margin:0;border-top:1px solid var(--line);padding:30px 0}.chapter-number{font:13px/1.8 ui-monospace,monospace;color:var(--muted);display:block;margin-bottom:7px}.cards h2{font-size:24px;margin:0 0 11px;line-height:1.5}.cards p{font-size:16px;color:#617588;line-height:1.85;margin:0}.thumbnail{display:block;margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}.thumbnail img{display:block;width:100%;height:auto}
+.chapter-nav{margin:26px 0;padding:14px 18px;border:1px solid var(--line);border-radius:6px;font-size:14px;line-height:1.8}.chapter-nav summary{cursor:pointer;font-weight:600}.chapter-nav ol{margin:12px 0 0;padding-left:1.4em}.chapter-nav li{margin:8px 0}.chapter-nav a{color:var(--muted);overflow-wrap:anywhere}.chapter-nav a:hover,.chapter-nav a:focus-visible{color:var(--blue);text-decoration:underline}
+.version-note{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.8}
+@media(min-width:1320px){.article{position:relative}.chapter-nav{position:absolute;left:100%;top:0;bottom:0;width:220px;margin:0;padding:0;border:0;border-radius:0}.chapter-nav details{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;padding:0 12px 0 20px;border-left:1px solid var(--line)}}
+@media(max-width:650px){body{font-size:16px}header{padding:22px 20px 15px}.series-nav{padding:0 20px;margin-top:20px}.article{padding:0 20px;margin-top:29px}h1{font-size:27px}h2{font-size:22px;margin-top:38px}figure{margin:26px 0}pre{font-size:12px;padding:14px}.landing{margin-top:34px;padding:0 20px 30px}.landing h1{font-size:31px}.cards li{padding:26px 0}.cards h2{font-size:23px}.pagination{font-size:13px;gap:18px}}
+@media print{header,.series-nav,.chapter-nav,.pagination,.downloads{display:none}.article{max-width:none;margin:0;padding:0}body{font-size:10pt}h2{break-after:avoid}figure{width:100%;margin:20px 0;break-inside:avoid}}
+</style>
+  <style>
+  .article figcaption{color:var(--muted);font-size:14px;line-height:1.75;margin-top:8px}
+  .article figure + pre{margin-top:0}
+  .article .wide-timeline{margin-bottom:14px}
+  .article h1{text-wrap:balance}
+  .article p{ text-wrap:pretty }
+  @media(min-width:651px) and (max-width:815px){.article pre{font-size:12px}}
+  .article p code,.article td code{word-break:normal}
+  .article .block-name{white-space:nowrap}
+  .sources{color:var(--muted);font-size:14px}
+  .diagram-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:7px;background:#fff}
+  .diagram-scroll a{display:block}
+  .pan-note{display:none}
+  @media(max-width:650px){.wide-timeline img{min-width:650px}.pan-note{display:inline}}
+  .skip{position:absolute;left:16px;top:-60px;background:var(--paper);padding:8px}
+  .skip:focus{top:6px}
+  .diagram-scroll:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+  .article h4{font-size:18px;line-height:1.55;margin:28px 0 12px;font-weight:680}
+  .article pre{margin-bottom:0}
+  .article .sources{margin-top:8px;line-height:1.7}
+  @media(max-width:560px){.article pre{padding:12px 10px;font-size:clamp(10px,2.85vw,12px)}.article pre>code{white-space:pre-wrap;overflow-wrap:anywhere}}
+  </style>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-ascend-mooncake-pd/03-pull-lease.html">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/theme.css?v=paper-9">
+  <script src="../../assets/theme.js?v=paper-9"></script>
+  <script src="../../assets/pageviews.js" defer></script>
+  <link rel="stylesheet" href="../../assets/code-format.css?v=paper-8">
+  <script src="../../assets/prism.min.js" data-manual defer></script>
+  <script src="../../assets/code-format.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header><nav aria-label="站点导航"><a class="brand" href="../../">grant</a> <span aria-hidden="true">/</span> <a href="index.html">系列目录</a></nav></header>
+<main class="article" id="main">
+<article>
+<h1>Pull 模式下的源 block 租约</h1>
+<aside class="chapter-nav"><details open><summary>章节导航</summary><nav aria-label="本篇章节"><ol>
+  <li><a href="#source-blocks">源 block 的保留范围</a></li>
+  <li><a href="#delay-free">Prefill 结束时的延迟释放</a></li>
+  <li><a href="#admission">请求排队期间的续租</a></li>
+  <li><a href="#renewal">心跳间隔与续租条件</a></li>
+  <li><a href="#read-setup">分配目标 block 与登记 READ</a></li>
+  <li><a href="#receive-done">跨 rank 汇总与完成通知</a></li>
+  <li><a href="#release">源 block 的回收</a></li>
+</ol></nav></details></aside>
+<p class="version-note">vLLM Ascend 0.34 · MooncakeConnectorV2</p>
+<h2 id="source-blocks">源 block 的保留范围</h2>
+<p>Pull 模式下，P 返回 prefill 结果后，proxy 才把请求转发给 D。D 还要排队、分配本地 block，然后才能从 P 读取 KV。<strong>如果 P 在返回响应时就释放源 block，等 D 发起 READ 时，这些 block 可能已经被其他请求覆盖。</strong></p>
+<p><a href="02-async-kv-scheduling.html#local-prefix">上一篇的请求</a>有 192 个输入 token，<code>block_size=64</code>。P 通过 <code>kv_transfer_params</code> 返回三个源 block 的编号 <code>remote_block_ids=[[5, 13, 24]]</code>。D 的 <code>block 3</code> 已缓存前 64 个 token 的 KV，因此只需从 P 读取 <code>block 13</code> 和 <code>block 24</code>。</p>
+<figure class="wide-timeline" id="pull-source-blocks">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="P 按请求保留 block 5、13 和 24。D 复用本地 block 3，只从 P 读取后两段 KV，写入 block 41 和 42。"><a href="assets/74-pull-source-blocks.svg" target="_blank" rel="noopener" aria-label="放大查看图"><img src="assets/74-pull-source-blocks.svg" width="1027" height="495" alt="P 按请求保留 block 5、13 和 24。D 复用本地 block 3，只从 P 读取后两段 KV，写入 block 41 和 42。" loading="eager"></a></div>
+  <figcaption><span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<p>P 返回响应时还不知道 D 能复用多少本地 KV。MooncakeConnectorV2 <strong>按请求保留源 block</strong>，所以 D 虽然跳过了 <code>block 5</code>，P 仍然保留全部三个 block 的引用。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L517-L527">P 按 prompt 长度选取 block</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1016-L1020">D 跳过已命中的前缀</a></p>
+<h2 id="delay-free">Prefill 结束时的延迟释放</h2>
+<p>proxy 在发往 P 的请求副本中设置 <code>max_tokens=1</code> 和 <code>min_tokens=1</code>，并在 <code>kv_transfer_params</code> 中指定 <code>do_remote_decode=True</code>。P 生成一个 token 后达到输出上限，Scheduler 随即调用 Connector，判断是否需要推迟释放源 block。</p>
+<p>有可供 D 读取的 block 时，Pull Connector 会按请求 ID 记下保留期限，这就是<strong>源 block 的租约</strong>。租约生效后，P 才把 <code>remote_request_id</code>、<code>remote_block_ids</code> 和租期 <code>remote_kv_lease_duration</code> 一起返回给 proxy。</p>
+<figure class="wide-timeline" id="pull-delay-free">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="Scheduler 在处理请求结束时调用 request_finished_all_groups()。P 端的 Pull Connector 先登记租约，再返回延迟释放标志和传输参数。"><a href="assets/79-pull-delay-free.svg" target="_blank" rel="noopener" aria-label="放大查看图"><img src="assets/79-pull-delay-free.svg" width="1045" height="677" alt="Scheduler 在处理请求结束时调用 request_finished_all_groups()。P 端的 Pull Connector 先登记租约，再返回延迟释放标志和传输参数。" loading="lazy"></a></div>
+  <figcaption><span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="pull-prefill-response"><code class="language-python"># P 端的 MooncakePullConnectorScheduler
+def request_finished(
+    self,
+    request: "Request",
+    block_ids: BlockIds,
+) -&gt; tuple[bool, dict[str, Any] | None]:
+    ...
+    if (
+        params is None
+        or not params.get("do_remote_decode")
+        or request.status != RequestStatus.FINISHED_LENGTH_CAPPED
+    ):
+        return False, None
+    ...
+    delay_free_blocks = num_computed_blocks &gt; 0
+    if delay_free_blocks:
+        ...
+        # 按 P 的请求 ID 登记租约，再返回传输参数
+        self._sending_thread.add_delayed_request(request.request_id)
+
+    return delay_free_blocks, {
+        "do_remote_prefill": True,
+        "do_remote_decode": False,
+        "remote_block_ids": computed_block_ids,
+        "remote_num_prompt_tokens": prompt_len,
+        "remote_engine_id": self.engine_id,
+        "remote_request_id": request.request_id,
+        "remote_host": self.side_channel_host,
+        "remote_port": self.side_channel_port,
+        "remote_kv_lease_duration": self._kv_lease_duration,
+        "last_token_id": request.output_token_ids[-1],
+    }</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py#L954-L970">proxy 构造 P 请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3523-L3536">Scheduler 调用 Connector</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py#L156-L162">转入 request_finished()</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L650-L685">P 登记租约并返回交接参数</a></p>
+<p><code>delay_free_blocks=True</code> 让 Scheduler 在记录请求结束后跳过 <code>_free_blocks()</code>。请求仍持有源 block 的引用，D 可以直接读取 P 在 prefill 时写入的 KV。</p>
+<pre><code class="language-python"># Scheduler
+def _free_request(
+    self, request: Request, delay_free_blocks: bool = False
+) -&gt; tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    ...
+    connector_delay_free_blocks, kv_xfer_params = self._connector_finished(request)
+    ...
+    request_id = request.request_id
+    self.finished_req_ids.add(request_id)
+    ...
+    delay_free_blocks |= connector_delay_free_blocks
+    if not delay_free_blocks:
+        self._free_blocks(request)
+
+    return kv_xfer_params, ec_xfer_params</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3170-L3207">Scheduler 延迟释放 block</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3297-L3317">跟踪仍有待释放资源的请求</a></p>
+<h2 id="admission">请求排队期间的续租</h2>
+<p>P 把源 block ID 返回给 proxy 时，租约已经开始计时。如果等 D 分配好目标 block 才续租，租约可能在请求排队期间就已到期。</p>
+<p>因此，<strong>D 在请求进入 <code>waiting</code> 队列前就登记续租。</strong>对于携带 P 源 block 信息的 Pull 请求，Scheduler 调用 <code>on_new_request()</code> 时，Pull Connector 把 P 的地址和 <code>remote_request_id</code> 写入心跳线程的续租表。</p>
+<p>心跳线程按 P 的地址汇总表中的请求 ID，向各自的 P 发送心跳。即使请求还在 <code>waiting</code> 队列里，D 尚未发起 READ，心跳也可以带上它的 ID。</p>
+<figure class="wide-timeline" id="pull-lease-admission">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="请求入队与心跳发送时序"><a href="assets/75-pull-lease-admission.svg" target="_blank" rel="noopener" aria-label="放大查看请求入队与心跳发送时序"><img src="assets/75-pull-lease-admission.svg" width="1135" height="733" alt="D 上的 Pull Connector 在入队前登记 P 的请求 ID。图中发送心跳时请求仍在 waiting 队列，D 的心跳线程从续租表中取出 ID，向 P 发送 HEARTBEAT_MSG。" loading="lazy"></a></div>
+  <figcaption>图中请求入队后，心跳线程才发送下一次心跳。若续租表原本为空，登记第一条请求就会唤醒线程。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre><code class="language-python"># Scheduler
+def add_request(self, request: Request) -&gt; None:
+    existing = self.requests.get(request.request_id)
+    if existing is not None:
+        ...
+    else:
+        # 新请求先登记，再入队
+        ...
+        if self.connector is not None:
+            self.connector.on_new_request(request)
+        self._enqueue_waiting_request(request)
+
+# D 端的 MooncakePullConnectorScheduler
+def on_new_request(self, request: "Request") -&gt; None:
+    ...
+    params = request.kv_transfer_params
+    if (
+        self._heartbeat_thread is not None
+        and params is not None
+        and params.get("do_remote_prefill")
+        and not params.get("do_virtual", False)
+        and any(params.get("remote_block_ids", ()))
+        and all(key in params for key in (
+            "remote_host", "remote_port", "remote_request_id", "remote_engine_id"
+        ))
+    ):
+        ...
+        self._heartbeat_thread.add_request(
+            request.request_id,
+            params["remote_host"], params["remote_port"],
+            params["remote_request_id"]
+        )
+
+# D 端的 MooncakeHeartbeatThread
+def add_request(self, local_id: str, host: str, port: int, remote_id: str) -&gt; None:
+    with self.state_lock:
+        was_empty = not self.requests
+        self.requests[local_id] = (host, port, remote_id)
+    if was_empty:
+        self.wake_event.set()</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/examples/disaggregated_prefill_v1/load_balance_proxy_server_example.py#L1114-L1116">proxy 转发交接参数</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3079-L3086">入队前调用 on_new_request()</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L447-L485">校验租约并登记心跳</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/heartbeat.py#L46-L55">登记请求并唤醒空闲线程</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/heartbeat.py#L74-L117">按 P 地址汇总并发送心跳</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/heartbeat.py#L133-L141">空闲线程等待唤醒</a></p>
+<h2 id="renewal">心跳间隔与续租条件</h2>
+<p>P 和 D 的 <code>kv_lease_duration</code> 必须一致，默认是 120 秒。D 的心跳线程按租期的 1/6 设置发送间隔，默认为 20 秒。P 续租时会把剩余时间补足到租期的 2/3，也就是 80 秒。</p>
+<p>假设租约从第 0 秒开始。P 在第 10 秒和第 30 秒收到心跳时，租约分别还剩 110 秒和 90 秒，都超过了 80 秒，原定的到期时间保持不变。<strong>第 50 秒收到心跳时，租约还剩 70 秒，P 只需延长 10 秒。</strong> 到期时间就从第 120 秒推迟到了第 130 秒。</p>
+<figure class="wide-timeline" id="pull-lease-deadline">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="P 端的租约时间轴"><a href="assets/76-pull-lease-deadline.svg" target="_blank" rel="noopener" aria-label="放大查看心跳续租时间轴"><img src="assets/76-pull-lease-deadline.svg" width="1032" height="576" alt="时间轴每格 10 秒。第 10、30、50 秒收到的心跳分别指向第 90、110、130 秒。只有第三次超过原来的第 120 秒，租约延长了 10 秒。" loading="lazy"></a></div>
+  <figcaption>蓝点表示 P 收到心跳的时刻。箭头长度为 80 秒，越过第 120 秒虚线的部分就是本次续租增加的时间。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<p>P 按请求 ID 查找到期时间 <code>expiry</code>。第一次续租时，P 从 <code>delayed_free_requests</code> 移除原来的记录，将新的到期时间写入 <code>renewed_requests</code>。此后再收到心跳，就以新期限为准。这里的 <code>pop()</code> 只移除旧记录，P 仍保留三个源 block。</p>
+<pre><code class="language-python"># P 端的 MooncakeSchedulerSendingThread
+def _handle_heartbeat(self, request_ids: Sequence[str]) -&gt; None:
+    ...
+    with self.state_lock:
+        now = time.monotonic()
+        for request_id in request_ids:
+            # 按 P 的请求 ID 查当前到期时间
+            expiry = self.delayed_free_requests.get(request_id)
+            if expiry is None:
+                expiry = self.renewed_requests.get(request_id)
+            if expiry is None:
+                # 两张表里都没有这条请求，忽略此次心跳
+                ...
+                continue
+
+            if now &gt;= expiry:
+                # 已过期，迟到的心跳不能恢复租约
+                self._mark_finished_locked(request_id)
+                ...
+            elif now + self.lease_extension &gt; expiry:
+                # 第 50 秒，now + lease_extension = 50 + 80 = 130，晚于原期限 120
+                self.delayed_free_requests.pop(request_id, None)
+                self.renewed_requests[request_id] = now + self.lease_extension
+                self.renewed_requests.move_to_end(request_id)
+                ...
+            else:
+                # 第 10 秒和第 30 秒，原到期时间不变
+                unchanged += 1</code></pre>
+<p>两张表都按到期时间从早到晚排列。每次续租后，P 把更新过的记录移到 <code>renewed_requests</code> 末尾。这样检查过期租约时，P 只需从每张表的开头查到第一条尚未到期的记录。</p>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/heartbeat.py#L16-L19">默认租期为 120 秒</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L423-L445">心跳间隔为租期的 1/6</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L82-L96">续租时长为租期的 2/3</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L98-L119">心跳续租条件</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L241-L253">检查过期请求</a></p>
+<h2 id="read-setup">分配目标 block 与登记 READ</h2>
+<p>首次调度这条请求时，D 复用本地的 <code>block 3</code>，再<a href="02-async-kv-scheduling.html#reserve-progress">分配 <code>block 41</code> 和 <code>block 42</code></a>，用来接收剩余 128 个 token 的 KV。随后，Scheduler 调用 <code>update_state_after_alloc()</code>，将本地的 block ID 和待接收的 token 数交给 Pull Connector。</p>
+<p>D 的 Worker 用本地请求 ID 上报读取结果，P 用 <code>remote_request_id</code> 查找租约。为了在读完后通知 P，Pull Connector 在安排 READ 时就把两端的请求 ID 对应起来，并保存 P 的地址和端口。</p>
+<pre id="pull-register-read"><code class="language-python"># D 端的 MooncakePullConnectorScheduler
+def update_state_after_alloc(
+    self, request: "Request", blocks: "KVCacheBlocks", num_external_tokens: int,
+) -&gt; None:
+    ...
+    params = request.kv_transfer_params
+    ...
+    if params is None or not params.get("do_remote_prefill"):
+        return
+
+    if params.get("remote_block_ids"):
+        ...
+        if all(field in params for field in required_remote_fields):
+            remote = (
+                params["remote_host"],
+                params["remote_port"],
+                params["remote_request_id"],
+            )
+            if num_external_tokens &gt; 0:
+                # 本轮交给 Worker 的目标 block 是 41 和 42
+                self._reqs_need_recv[request.request_id] = (
+                    request, blocks.get_unhashed_block_ids_all_groups(),
+                    blocks.get_block_ids(), num_external_tokens,
+                )
+                if not params.get("do_virtual", False):
+                    # 保留 P 的地址、端口和请求 ID，读完后用来通知 P
+                    self._reqs_recv_info[request.request_id] = remote
+            ...
+    ...
+    # 清除标志，避免后续调度重复安排 READ
+    params["do_remote_prefill"] = False</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1535-L1548">Scheduler 在分配后调用 Connector</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L527-L581">登记 READ 并清除 do_remote_prefill</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L583-L603">生成本轮接收任务的元数据</a></p>
+
+<h2 id="receive-done">跨 rank 汇总与完成通知</h2>
+<p>P 按请求保留源 block。即使 D 上的 rank 0 已经读完，只要 rank 1 还在读取 <code>block 24</code>，D 就仍需为这条请求续租。</p>
+<p>D 端的 <code>MultiprocExecutor</code> <a href="02-async-kv-scheduling.html#scheduler-output">按请求汇总各个 rank 的 READ 结果</a>。两个 rank 都读完后，Scheduler 收到的 <code>finished_recving</code> 才会包含这条请求的 ID。此时，Scheduler 的 Pull Connector 停止续租，并通过后台线程向 P 发送完成通知 <code>DONE_RECVING_MSG</code>。</p>
+<figure class="wide-timeline" id="pull-done-message">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="从两个 rank 完成 READ 到 P 确认收到通知的时序"><a href="assets/77-pull-done-message.svg" target="_blank" rel="noopener" aria-label="放大查看跨 rank 汇总与完成通知时序"><img src="assets/77-pull-done-message.svg" width="1394" height="1469" alt="D 端的 EngineCore 在 step() 中将 Executor 汇总的 READ 结果交给 Scheduler。Scheduler 内的 Pull Connector 停止续租，由通知线程向 P 发送 DONE_RECVING_MSG，P 回复 ACK。" loading="lazy"></a></div>
+  <figcaption><code>EngineCore</code> 持有 Executor 和 Scheduler。图中的 Pull Connector 属于 Scheduler，各个 Worker 使用各自的 Connector 执行 READ。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<pre id="pull-recv-finished"><code class="language-python"># D 端的 MooncakePullConnectorScheduler
+def update_connector_output(
+    self,
+    connector_output: KVConnectorOutput,
+) -&gt; None:
+    for req_id in connector_output.finished_recving or ():
+        if self._heartbeat_thread is not None:
+            # 各 rank 的读取结果已汇总，停止为这条请求续租
+            self._heartbeat_thread.remove_request(req_id)
+        # 用 D 的请求 ID 取出通知 P 所需的地址、端口和请求 ID
+        remote = self._reqs_recv_info.pop(req_id, None)
+        if remote is not None:
+            ...
+            self._recving_thread.add_request(*remote)
+            ...</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L163-L202">EngineCore 创建 Executor 和 Scheduler</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L172-L180">Scheduler 创建 Connector</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/executor/multiproc_executor.py#L494-L507">MultiprocExecutor 汇总输出</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_connector/utils.py#L83-L106">按请求统计完成的 rank</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/kv_transfer/kv_connector/utils.py#L137-L142">汇总 finished_recving</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L728-L739">EngineCore 将结果交给 Scheduler</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3715-L3716">Scheduler 调用 Connector</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L527-L568">按 D 的请求 ID 保存 P 的 remote_request_id</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L687-L710">停止续租并提交通知</a></p>
+<p>通知线程向 P 发送 <code>DONE_RECVING_MSG</code>，其中的请求 ID 就是<a href="#read-setup">分配目标 block 时保存的 <code>remote_request_id</code></a>。</p>
+<pre><code class="language-python"># D 端的 MooncakeSchedulerRecvingThread
+def _send_done_recving(
+    self, remote_host: str, remote_port: int, request_id: str
+) -&gt; None:
+    ...
+    try:
+        # request_id 取自 P 返回的 remote_request_id
+        ensure_zmq_send(
+            sock,
+            self.encoder.encode((DONE_RECVING_MSG, request_id)),
+            path,
+        )
+        response = ensure_zmq_recv(sock, path)
+        if response != ACK_MSG:
+            ...
+    except Exception:
+        ...
+    ...</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L300-L301">通知入队</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L321-L339">后台线程取出通知</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L353-L368">向 P 发送 DONE_RECVING_MSG</a></p>
+<h2 id="release">源 block 的回收</h2>
+<p><strong>P 收到 <code>DONE_RECVING_MSG</code> 就可以回收源 block，无需等 D 完成 decode。</strong> 如果通知丢失，P 会继续保留这些 block，直到检测到租约过期。</p>
+<figure class="wide-timeline" id="pull-release">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="P 端回收源 block 的时序"><a href="assets/78-pull-release.svg" target="_blank" rel="noopener" aria-label="放大查看 P 端回收源 block 的时序图"><img src="assets/78-pull-release.svg" width="1367" height="1362" alt="P 的控制线程收到完成通知后将请求 ID 放入 finished_requests 并回复 ACK。Scheduler 处理执行结果时，Pull Connector 先将租约到期的请求 ID 加入同一队列，再把队列中的 ID 写入 finished_sending。Scheduler 据此释放源 block。" loading="lazy"></a></div>
+  <figcaption>控制线程回复 <code>ACK</code> 时，Scheduler 可能还没有释放源 block。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<p>P 的控制线程收到完成通知后，删除对应的租约，将请求 ID 放入 <code>finished_requests</code> 队列，随后回复 <code>ACK</code>。</p>
+<pre><code class="language-python"># P 端的 MooncakeSchedulerSendingThread
+def _run_busy_loop(self, sock: Any) -&gt; None:
+    ...
+    while not self.stop_event.is_set():
+        ...
+        try:
+            msg = decoder.decode(payload[0])
+            if msg and msg[0] == GET_META_MSG:
+                ...
+            elif msg[0] == DONE_RECVING_MSG and len(msg) == 2:
+                # msg[1] 是 P 在 prefill 结束时返回的请求 ID
+                self._handle_finished_request(str(msg[1]))
+                sock.send_multipart((identity, b"", ACK_MSG))
+            ...
+        except Exception:
+            ...
+
+def _handle_finished_request(self, request_id: str) -&gt; None:
+    with self.state_lock:
+        finished = self._mark_finished_locked(request_id)
+    ...
+
+def _mark_finished_locked(self, request_id: str) -&gt; bool:
+    # 租约已移除，重复通知不会让同一条请求再次入队
+    if (
+        request_id not in self.delayed_free_requests
+        and request_id not in self.renewed_requests
+    ):
+        return False
+    self.delayed_free_requests.pop(request_id, None)
+    self.renewed_requests.pop(request_id, None)
+    # 等待 Scheduler 释放这条请求持有的引用
+    self.finished_requests.put(request_id)
+    return True</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L167-L194">P 接收完成通知并回复 ACK</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L200-L220">移除租约并登记待回收的请求</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L241-L253">检查到期租约</a></p>
+<p>即使完成通知没有送达，D 读完 KV 后也会停止续租。<a href="#renewal">上例中的租约</a>在第 130 秒到期。P 在到期后第一次检查租约时，就会把这条请求的 ID 加入同一个队列。</p>
+<p>P 的 Scheduler 处理模型执行结果时，先让 Pull Connector 汇总待回收的请求。Pull Connector 检查租约后，将 <code>finished_requests</code> 中的请求 ID 写入 <code>finished_sending</code>。Scheduler 随后按 ID 释放各条请求对源 block 的引用。</p>
+<pre><code class="language-python"># P 端的 Scheduler
+def _update_from_kv_xfer_finished(self, kv_connector_output: KVConnectorOutput):
+    if self.connector is not None:
+        self.connector.update_connector_output(kv_connector_output)
+    ...
+    # Connector 返回后，Scheduler 从同一份输出中读取待回收的请求 ID
+    for req_id in kv_connector_output.finished_sending or ():
+        ...
+        self._free_blocks(self.requests[req_id])
+
+# P 端的 MooncakePullConnectorScheduler
+def update_connector_output(
+    self, connector_output: KVConnectorOutput,
+) -&gt; None:
+    ...
+    # 先检查租约，再取出队列里所有待回收的请求 ID
+    finished_sending = (
+        self._sending_thread.get_and_clear_finished_requests()
+        if self._sending_thread is not None else set()
+    )
+    if finished_sending:
+        ...
+        if connector_output.finished_sending is None:
+            connector_output.finished_sending = finished_sending
+        else:
+            connector_output.finished_sending.update(finished_sending)</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L2647-L2649">Scheduler 处理传输结果</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3706-L3733">Scheduler 调用 Connector 并按请求释放源 block</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L712-L724">填入 finished_sending</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L132-L142">取出待回收的请求 ID</a></p>
+<h3 id="cancel">请求取消后的租约处理</h3>
+<p>D 在<a href="#admission">请求入队前就登记了续租</a>。客户端取消请求后，<strong>能否立即通知 P 回收源 block，取决于 D 是否已经安排了 READ。</strong>只要还有 Worker 可能读取这些 block，P 就需要保留它们。</p>
+<figure class="wide-timeline" id="pull-cancellation">
+  <div class="diagram-scroll" role="region" tabindex="0" aria-label="比较取消请求与停止续租的时间"><a href="assets/80-pull-cancellation.svg" target="_blank" rel="noopener" aria-label="放大查看取消请求后的续租时间轴"><img src="assets/80-pull-cancellation.svg" width="1201" height="766" alt="请求在 waiting 队列中取消时，D 立即从续租表移除请求并通知 P。若 rank 1 仍在读取 block 24，D 保留续租记录，等最后一个 rank 读完后再通知 P。" loading="lazy"></a></div>
+  <figcaption>灰色虚线标出客户端取消请求的时刻。黄色条表示这条请求在 D 的续租表中保留了多久。 <span class="pan-note">窄屏可横滑</span></figcaption>
+</figure>
+<p>P 返回的 <a href="#pull-prefill-response"><code>kv_transfer_params</code></a> 中，<code>do_remote_prefill</code> 为 <code>True</code>。D <a href="#read-setup">分配好 <code>block 41</code> 和 <code>block 42</code></a> 后，Scheduler 侧的 Pull Connector 在 <code>update_state_after_alloc()</code> 中登记接收任务，并将该标志改为 <code>False</code>。<strong>此时 Worker 尚未收到本轮的 <code>SchedulerOutput</code>，这次 READ 还没有开始。</strong></p>
+<pre id="pull-cancel-alloc"><code class="language-python"># D 端的 MooncakePullConnectorScheduler
+def update_state_after_alloc(
+    self, request: "Request", blocks: "KVCacheBlocks", num_external_tokens: int,
+) -&gt; None:
+    ...
+    params = request.kv_transfer_params
+    ...
+    if params is None or not params.get("do_remote_prefill"):
+        return
+
+    if params.get("remote_block_ids"):
+        ...
+        if all(field in params for field in required_remote_fields):
+            remote = (
+                params["remote_host"], params["remote_port"], params["remote_request_id"],
+            )
+            if num_external_tokens &gt; 0:
+                # 本轮接收 128 个 token 的 KV，目标是 block 41 和 42
+                self._reqs_need_recv[request.request_id] = (
+                    request, blocks.get_unhashed_block_ids_all_groups(),
+                    blocks.get_block_ids(), num_external_tokens,
+                )
+                if not params.get("do_virtual", False):
+                    # 保存 P 的地址、端口和请求 ID，读完后用来通知 P
+                    self._reqs_recv_info[request.request_id] = remote
+            ...
+    ...
+    # 接收任务已登记，避免后续调度重复安排 READ
+    params["do_remote_prefill"] = False</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1529-L1548">分配目标 block 后调用 Connector</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L527-L581">D 登记接收任务并清除标志</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1810-L1812">Scheduler 随后将传输元数据写入 SchedulerOutput</a> · <a href="02-async-kv-scheduling.html#worker-receive">Worker 启动接收的时序</a></p>
+<h4>排队期间取消，D 立即通知 P</h4>
+<p>请求在 <code>waiting</code> 队列中被取消时，D 还没有分配目标 block，<code>do_remote_prefill</code> 仍为 <code>True</code>。D 可以立即停止续租并通知 P 释放源 block。</p>
+<pre id="pull-cancel-check"><code class="language-python"># D 端的 MooncakePullConnectorScheduler
+def request_finished(
+    self, request: "Request", block_ids: BlockIds,
+) -&gt; tuple[bool, dict[str, Any] | None]:
+    params = request.kv_transfer_params
+    ...
+    # 1. D 尚未安排 READ，可以停止续租
+    if (
+        self._heartbeat_thread is not None
+        and request.request_id not in self._reqs_recv_info
+    ):
+        self._heartbeat_thread.remove_request(request.request_id)
+    ...
+    # 2. 直接通知 P，无需等待 Worker 的读取结果
+    if params is not None and params.get("do_remote_prefill"):
+        if params.get("remote_block_ids"):
+            required_remote_fields = ("remote_host", "remote_port", "remote_request_id")
+            if all(field in params for field in required_remote_fields):
+                ...
+                # 通知线程用 remote_request_id 向 P 发送 DONE_RECVING_MSG
+                self._recving_thread.add_request(
+                    params["remote_host"], params["remote_port"],
+                    params["remote_request_id"]
+                )
+        # 避免重复通知 P
+        params["do_remote_prefill"] = False
+        return False, None
+    ...</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L610-L615">EngineCore 取消请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3151-L3167">Scheduler 处理取消</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L605-L648">取消时处理续租和完成通知</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L300-L301">通知入队</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/a3e6de50de9e1a7f6a63bf3c9d2f43a53ef3542d/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L321-L329">后台线程发送通知</a></p>
+<h4>已安排 READ，D 等所有 rank 读完再通知 P</h4>
+<p><strong>客户端取消请求后，Worker 已经发出的 READ 仍可能在执行。</strong>图中，D 的 rank 0 已经读完，rank 1 还在读取 P 上的 <code>block 24</code>。如果 P 提前把 <code>block 24</code> 分配给另一条请求，P Worker 就可能在 D 的 rank 1 读完之前，用新请求的 KV 覆盖这块内存。</p>
+<p>这条请求的所有源 block 共用一份租约。只要 rank 1 还在读，D 就要继续续租。等所有 rank 都读完，D 再<a href="#pull-recv-finished">停止续租并通知 P</a>。</p>
+<nav class="pagination" aria-label="文章导航"><a rel="prev" href="02-async-kv-scheduling.html">← 上一篇<br>异步 KV 接收与请求调度</a><a class="next" href="index.html">系列目录</a></nav>
+</article></main>
+</body></html>

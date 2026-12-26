@@ -55,6 +55,18 @@
       <h2>文章系列</h2>
       <details class="series-card">
         <summary>
+          <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#exchange"/></svg>
+          <span>vLLM Ascend P/D 分离</span><small>3 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+        </summary>
+        <ol class="series-chapters">
+          <li><a href="posts/vllm-ascend-mooncake-pd/01-pull-push.html" data-date="2026-12-11" data-figure="exchange" data-intro="Pull 由 D 端读，Push 由 P 端写。">P/D 分离中的 Pull 与 Push 模式</a></li>
+          <li><a href="posts/vllm-ascend-mooncake-pd/02-async-kv-scheduling.html" data-date="2026-12-23" data-figure="queue" data-intro="远端 KV 到齐后，请求怎样恢复计算？">异步 KV 接收与请求调度</a></li>
+          <li><a href="posts/vllm-ascend-mooncake-pd/03-pull-lease.html" data-date="2026-12-26" data-figure="transfer" data-intro="D 排队时通过心跳续租，读完 KV 后通知 P 释放源 block。">Pull 模式下的源 block 租约</a></li>
+        </ol>
+        <a class="directory" href="posts/vllm-ascend-mooncake-pd/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+      </details>
+      <details class="series-card">
+        <summary>
           <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#sparse"/></svg>
           <span>vLLM Ascend HiSparse</span><small>1 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
         </summary>
@@ -62,17 +74,6 @@
           <li><a href="posts/vllm-ascend-hisparse/01-decode.html" data-date="2026-12-26" data-figure="hisparse" data-intro="32K 个位置里只选 2K，剩下的 KV 放在哪？">为什么要引入 HiSparse</a></li>
         </ol>
         <a class="directory" href="posts/vllm-ascend-hisparse/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
-      </details>
-      <details class="series-card">
-        <summary>
-          <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#exchange"/></svg>
-          <span>vLLM Ascend P/D 分离</span><small>2 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
-        </summary>
-        <ol class="series-chapters">
-          <li><a href="posts/vllm-ascend-mooncake-pd/01-pull-push.html" data-date="2026-12-11" data-figure="exchange" data-intro="Pull 由 D 端读，Push 由 P 端写。">P/D 分离中的 Pull 与 Push 模式</a></li>
-          <li><a href="posts/vllm-ascend-mooncake-pd/02-async-kv-scheduling.html" data-date="2026-12-23" data-figure="queue" data-intro="远端 KV 到齐后，请求怎样恢复计算？">异步 KV 接收与请求调度</a></li>
-        </ol>
-        <a class="directory" href="posts/vllm-ascend-mooncake-pd/index.html">系列目录 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       </details>
       <details class="series-card">
         <summary>

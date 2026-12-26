@@ -443,6 +443,6 @@ def _handle_blocked_waiting_request(self, request: Request) -&gt; bool:
 
     self.finished_recving_kv_req_ids.remove(request.request_id)</code></pre>
 <p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1076-L1087">暂存请求</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1115-L1121">检查队首状态</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3668-L3684">恢复调度</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L3616-L3666">_update_waiting_for_remote_kv() 登记缓存并调整计算进度</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1301-L1308">沿用已有进度</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1494-L1516">检查容量</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py#L1609-L1637">加入 running 与扣减预算</a></p>
-<nav class="pagination" aria-label="文章导航"><a rel="prev" href="01-pull-push.html">← 上一篇<br>P/D 分离中的 Pull 与 Push 模式</a><a class="next" href="index.html">系列目录</a></nav>
+<nav class="pagination" aria-label="文章导航"><a rel="prev" href="01-pull-push.html">← 上一篇<br>P/D 分离中的 Pull 与 Push 模式</a><a class="next" rel="next" href="03-pull-lease.html">下一篇 →<br>Pull 模式下的源 block 租约</a></nav>
 </article></main>
 </body></html>
