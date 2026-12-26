@@ -1,31 +1,37 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
-<meta name="description" content="从 GLM-5 的稀疏注意力出发，了解 vLLM Ascend 的 HiSparse 如何管理 KV Cache。">
-<title>vLLM Ascend HiSparse · grant</title>
-<link rel="canonical" href="https://bowgneo.github.io/posts/vllm-ascend-hisparse/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从 GLM-5 的稀疏注意力出发，了解 vLLM Ascend 的 HiSparse 如何管理 KV Cache。">
+  <title>vLLM Ascend HiSparse</title>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-ascend-hisparse/">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/column.css">
-<link rel="stylesheet" href="../../assets/theme.css?v=paper-9">
-<script src="../../assets/theme.js?v=paper-9"></script>
+  <link rel="stylesheet" href="assets/article.css?v=e982b76987">
+  <link rel="stylesheet" href="../../assets/theme.css?v=paper-9">
+  <script src="../../assets/theme.js?v=paper-9"></script>
   <script src="../../assets/pageviews.js" defer></script>
 </head>
 <body>
-<header>
-  <a class="brand" href="../../index.html">grant</a>
-  <span class="slash">/</span><a href="../../roadmap.html" class="series">Roadmap</a>
-  <a href="01-decode.html" class="contents" style="white-space:nowrap">读第一篇 →</a>
-</header>
-<main id="main" class="catalog">
-<h1>vLLM Ascend HiSparse</h1>
-<p>32K 上下文里，GLM-5 的稀疏注意力每次只用到 2048 个位置的 Main KV。其余位置的 KV 还要留在显存里吗？</p>
-<section id="chapters" class="chapters">
-<h2>系列目录</h2>
-<a id="background" class="first" href="01-decode.html"><i>01</i>为什么要引入 HiSparse</a>
-</section>
-<p class="sources" id="baseline">源码版本 · <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/docs/design/hisparse.md">vLLM 59e27f24</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/docs/source/user_guide/feature_guide/hisparse.md">vLLM Ascend 32990265</a></p>
-</main>
-</body></html>
+  <a class="skip" href="#main">跳到正文</a>
+  <header><nav class="site-links" aria-label="站点导航"><a class="brand" href="../../index.html">grant</a></nav></header>
+  <main class="landing" id="main">
+    <h1>vLLM Ascend HiSparse</h1>
+    <div class="intro" id="baseline"><p>结合 <a href="https://github.com/vllm-project/vllm/blob/59e27f24ef28035ebc97338749acbc1be2f5a5b0/docs/design/hisparse.md">vLLM</a> 和 <a href="https://github.com/vllm-project/vllm-ascend/blob/32990265abad8ff8369dfdc4b2813da9e36d76a1/docs/source/user_guide/feature_guide/hisparse.md">vLLM Ascend</a> 的源码，看 HiSparse 如何减少长上下文推理的显存占用。</p></div>
+    <h2 id="chapters">系列文章</h2>
+    <ol class="cards">
+      <li id="background">
+        <span class="chapter-number">01</span>
+        <h3><a href="01-decode.html">为什么要引入 HiSparse</a></h3>
+        <p>GLM-5 从 32K 个位置里选出 2048 个计算注意力。其余位置的 KV 还要留在显存里吗？</p>
+        <a class="thumbnail" href="01-decode.html" aria-label="阅读为什么要引入 HiSparse">
+          <picture>
+            <source media="(max-width: 600px)" srcset="assets/01-hbm-use-narrow.svg" width="584" height="368">
+            <img src="assets/01-hbm-use.svg" width="852" height="408" alt="" loading="lazy">
+          </picture>
+        </a>
+      </li>
+    </ol>
+  </main>
+</body>
+</html>
