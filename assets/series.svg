@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <g id="brick">
+<path d="M-11 0v12L0 17.5 11 12V0"/><path d="M0 5.5v12"/><path stroke="none" fill="currentColor" opacity=".22" d="M0 5.5v12l11 -5.5V0Z"/><path d="M0 -5.5 11 0 0 5.5 -11 0Z"/><path d="M0 -5.5 11 0 0 5.5 -11 0Z" fill="currentColor" />
+  </g>
+  <g id="active">
+<path d="M-11 0v12L0 17.5 11 12V0"/><path d="M0 5.5v12"/><path stroke="none" fill="currentColor" opacity=".22" d="M0 5.5v12l11 -5.5V0Z"/><path d="M0 -5.5 11 0 0 5.5 -11 0Z"/><path d="M0 -5.5 11 0 0 5.5 -11 0Z" fill="#ed9f55" />
+  </g>
+  <g id="node">
+<path d="M-17 0v17L0 25.5 17 17V0"/><path d="M0 8.5v17"/><path stroke="none" fill="currentColor" opacity=".22" d="M0 8.5v17l17 -8.5V0Z"/><path d="M0 -8.5 17 0 0 8.5 -17 0Z"/>
+  </g>
+  <g id="gold">
+<path d="M-17 0v17L0 25.5 17 17V0"/><path d="M0 8.5v17"/><path stroke="none" fill="currentColor" opacity=".22" d="M0 8.5v17l17 -8.5V0Z"/><path d="M0 -8.5 17 0 0 8.5 -17 0Z"/><path d="M0 -8.5 17 0 0 8.5 -17 0Z" fill="#ed9f55" />
+  </g>
+  <g id="slab">
+<path d="M-32 0v6L0 22 32 6V0"/><path d="M0 16v6"/><path stroke="none" fill="currentColor" opacity=".22" d="M0 16v6l32 -16V0Z"/><path d="M0 -16 32 0 0 16 -32 0Z"/>
+  </g>
+  <g id="green">
+<path d="M-32 0v6L0 22 32 6V0"/><path d="M0 16v6"/><path stroke="none" fill="currentColor" opacity=".22" d="M0 16v6l32 -16V0Z"/><path d="M0 -16 32 0 0 16 -32 0Z"/><path d="M0 -16 32 0 0 16 -32 0Z" fill="currentColor" />
+  </g>
+  <g id="amber">
+<path d="M-32 0v6L0 22 32 6V0"/><path d="M0 16v6"/><path stroke="none" fill="currentColor" opacity=".22" d="M0 16v6l32 -16V0Z"/><path d="M0 -16 32 0 0 16 -32 0Z"/><path d="M0 -16 32 0 0 16 -32 0Z" fill="#eea45a" />
+  </g>
+  <g id="machine">
+
+    <path d="M-36 38 0 20 43 41 7 59Z" stroke="none" fill="currentColor" opacity=".13"/>
+    <use href="#slab" transform="translate(0 33) scale(1)"/><use href="#slab" transform="translate(0 21) scale(1)"/><use href="#slab" transform="translate(0 9) scale(1)"/>
+    <path d="m-26 13 15 7m-15 5 15 7m-15 5 15 7" stroke-width="1.4" fill="none"/>
+    <path d="M22 18l3-1.5M22 30l3-1.5M22 42l3-1.5" fill="none" stroke-width="2" stroke="#e49144"/>
+    <use href="#green" transform="translate(0 0) scale(1)"/>
+    <path d="m0 -11 22 11L0 11 -22 0Z" stroke-width=".95" opacity=".78"/>
+    <path d="m-6 0 6-3 6 3-6 3Z" fill="#eda85e" />
+
+  </g>
+  <g id="exchange">
+
+    <path d="M91 58h131m-7-5 7 5-7 5" fill="none" stroke-width="1.7"/>
+    <path d="M227 82H99l7-5m-7 5 7 5" stroke-dasharray="4 5" fill="none" />
+    <path d="M100 42 120 32h82l20 10m-122 56 20 10h82l20-10" opacity=".35" stroke-dasharray="2 5" fill="none"/>
+    <use href="#machine" transform="translate(63 54) scale(1)"/><use href="#machine" transform="translate(257 54) scale(1)"/>
+    <use href="#brick" transform="translate(131 52) scale(0.82)"/><use href="#active" transform="translate(160 52) scale(0.82)"/><use href="#brick" transform="translate(189 52) scale(0.82)"/>
+    <circle cx="151" cy="82" r="3" fill="currentColor"/><circle cx="170" cy="82" r="3" fill="#f2ab63"/>
+
+  </g>
+  <g id="sparse">
+<g transform="translate(160 80)"><path d="M-114 0 0 -57 114 0 0 57Z" stroke-width="1.1" stroke-dasharray="2 4" fill="none" opacity=".5"/><path d="M-99 0v4L0 53.5 99 4V0"/><path d="M0 49.5v4"/><path stroke="none" fill="currentColor" opacity=".22" d="M0 49.5v4l99 -49.5V0Z"/><path d="M0 -49.5 99 0 0 49.5 -99 0Z"/><path d="M-77 -11l99 49.5M-77 11l99 -49.5" fill="none" opacity=".62" stroke-width="1"/><path d="M-55 -22l99 49.5M-55 22l99 -49.5" fill="none" opacity=".62" stroke-width="1"/><path d="M-33 -33l99 49.5M-33 33l99 -49.5" fill="none" opacity=".62" stroke-width="1"/><path d="M-11 -44l99 49.5M-11 44l99 -49.5" fill="none" opacity=".62" stroke-width="1"/><path d="M11 -55l99 49.5M11 55l99 -49.5" fill="none" opacity=".62" stroke-width="1"/><path d="M33 -66l99 49.5M33 66l99 -49.5" fill="none" opacity=".62" stroke-width="1"/><path d="M55 -77l99 49.5M55 77l99 -49.5" fill="none" opacity=".62" stroke-width="1"/><path d="M77 -88l99 49.5M77 88l99 -49.5" fill="none" opacity=".62" stroke-width="1"/><path d="M-33 -11l11 5.5 -11 5.5 -11-5.5Z" stroke="none" fill="currentColor" opacity=".45"/><path d="M-44 -5.5v-24m22 0v24" fill="none" stroke-dasharray="2 4" /><path d="M22 -27.5l11 5.5 -11 5.5 -11-5.5Z" stroke="none" fill="currentColor" opacity=".45"/><path d="M11 -22v-21m22 0v21" fill="none" stroke-dasharray="2 4" /><path d="M-11 11l11 5.5 -11 5.5 -11-5.5Z" stroke="none" fill="currentColor" opacity=".45"/><path d="M-22 16.5v-33m22 0v33" fill="none" stroke-dasharray="2 4" /><path d="M55 0l11 5.5 -11 5.5 -11-5.5Z" stroke="none" fill="currentColor" opacity=".45"/><path d="M44 5.5v-18m22 0v18" fill="none" stroke-dasharray="2 4" /><use href="#brick" transform="translate(-33 -29.5) scale(1)"/><use href="#brick" transform="translate(22 -43) scale(1)"/><use href="#active" transform="translate(-11 -16.5) scale(1)"/><use href="#brick" transform="translate(55 -12.5) scale(1)"/></g>
+  </g>
+  <g id="chip">
+
+    <use href="#slab" transform="translate(0 9) scale(0.79)"/><use href="#green" transform="translate(0 0) scale(0.79)"/>
+    <path d="m0-8 16 8-16 8-16-8Z"/>
+    <path d="m0-4 8 4-8 4-8-4Z" fill="currentColor"/>
+    <path d="m-17 11 3 1.5m3 1.5 3 1.5m16-3 10-5" stroke-width="1.75" fill="none"/>
+
+  </g>
+  <g id="parallel">
+
+    <path d="M63 65 160 20 257 65 160 110Z" fill="none" stroke-width="1.6"/>
+    <path d="M63 78 160 123 257 78M63 54 160 9l97 45" fill="none" stroke-dasharray="2 5" opacity=".6"/>
+    <path d="M63 65h194M160 20v90" fill="none" stroke="currentColor" stroke-width="2" />
+    <g fill="#f3ae6a"><circle cx="112" cy="42" r="3"/><circle cx="208" cy="87" r="3"/></g>
+    <g fill="currentColor"><circle cx="208" cy="42" r="3"/><circle cx="112" cy="87" r="3"/></g>
+    <use href="#chip" transform="translate(160 20) scale(1)"/><use href="#chip" transform="translate(63 65) scale(1)"/><use href="#chip" transform="translate(257 65) scale(1)"/><use href="#gold" transform="translate(160 56) scale(0.9)"/><use href="#chip" transform="translate(160 104) scale(1)"/>
+
+  </g>
+  <g id="table">
+
+    <path d="M42 85 131 40h55l92 46-82 41h-69Z" fill="none" opacity=".45" stroke-dasharray="2 5"/>
+    <use href="#slab" transform="translate(80 92) scale(1)"/><use href="#slab" transform="translate(80 79) scale(1)"/><use href="#green" transform="translate(80 66) scale(1)"/>
+    <use href="#slab" transform="translate(160 92) scale(1)"/><use href="#slab" transform="translate(160 79) scale(1)"/><use href="#slab" transform="translate(160 66) scale(1)"/><use href="#slab" transform="translate(160 53) scale(1)"/><use href="#amber" transform="translate(160 40) scale(1)"/>
+    <use href="#slab" transform="translate(240 92) scale(1)"/><use href="#slab" transform="translate(240 79) scale(1)"/><use href="#slab" transform="translate(240 66) scale(1)"/><use href="#green" transform="translate(240 53) scale(1)"/>
+    <path d="M80 47V30h52m108 4v-4h-52" stroke-width="1.4" fill="none" stroke-dasharray="4 4"/>
+    <circle cx="160" cy="21" r="3.5" fill="currentColor"/>
+
+  </g>
+  <g id="schedule">
+
+    <path d="M87 72h69l68-38m-68 38 68 36m-68-36h68M91 63h39l65-36h19m-123 54h39l65 36h19" fill="none" stroke-width="1.7" />
+    <path d="M93 48h38l46-26m-84 74h38l46 26" fill="none" stroke-dasharray="2 5" opacity=".5"/>
+    <use href="#machine" transform="translate(63 50) scale(1)"/><use href="#active" transform="translate(154 65) scale(1)"/>
+    <use href="#node" transform="translate(243 23) scale(0.95)"/><use href="#gold" transform="translate(243 63) scale(0.95)"/><use href="#node" transform="translate(243 103) scale(0.95)"/>
+    <circle cx="198" cy="49" r="3" fill="currentColor"/><circle cx="198" cy="95" r="3" fill="currentColor"/>
+
+  </g>
+  <g id="architecture">
+<use href="#table" transform="translate(0 0) scale(1)"/>
+  </g>
+  <g id="model-cache">
+<use href="#sparse" transform="translate(0 0) scale(1)"/>
+  </g>
+</svg>

@@ -8,20 +8,29 @@
   <title>grant · 推理工程笔记</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://bowgneo.github.io/">
-  <link rel="stylesheet" href="style.css?v=paper-14">
+  <link rel="stylesheet" href="style.css?v=notes-4">
   <link rel="stylesheet" href="assets/theme.css?v=paper-14">
   <script src="assets/theme.js?v=paper-14"></script>
   <script src="assets/search.js?v=paper-7" defer></script>
-  <script src="assets/pageviews.js?v=paper-6" defer></script>
-  <script src="assets/library.js?v=paper-11" defer></script>
+  <script src="assets/pageviews.js?v=notes-4" defer></script>
+  <script src="assets/library.js?v=notes-4" defer></script>
 </head>
 <body class="home-page">
 <a class="skip-link" href="#main">跳到正文</a>
 <header class="site-header">
-  <a class="site-name" href="index.html" aria-label="grant 首页">grant<span>.</span></a>
+  <a class="site-name" href="index.html" aria-label="grant 首页"><svg class="signature" viewBox="0 0 163 74" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-5 80 38)">
+        <path stroke-width="5.5" d="M36 27c-3-10-17-2-22 10-6 14 6 16 19-3l5-9C33 42 22 69 10 63-2 56 33 47 45 37q5-5 8-14"/>
+        <path stroke-width="5.5" d="M51 22q1 10-5 24C53 33 64 18 68 25l-.7 6M94 27C90 17 77 24 72 36c-6 15 9 15 24-11-10 24-3 30 17 0l-7 22c3-7 13-21 19-22 7 0-12 32 7 19q8-7 11-16"/>
+        <path stroke-width="5.5" d="M150 9c-2 4-14 32-12 36q1 4 7 1"/>
+        <path stroke-width="4.4" d="M132 26q14-3 28-2"/>
+      </g>
+      <circle class="ink-dot" cx="155" cy="41" r="4.3"/>
+    </svg></a>
   <h1 class="site-title"><span class="visually-hidden">grant 的</span>推理工程笔记</h1>
   <nav class="main-nav" aria-label="主导航">
-    <a href="index.html" aria-current="page">文章</a>
+    <a href="index.html" aria-current="page">首页</a>
+    <a class="to-series" href="#series">文章系列</a>
     <a href="roadmap.html">Roadmap</a>
     <a href="ai-daily/index.html">AI 早报</a>
     <a href="about.html">关于</a>
@@ -29,12 +38,43 @@
   <div class="site-tools">
     <button type="button" class="open-search" aria-label="搜索文章" title="搜索文章（/）" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
   </div>
+  <div class="desk" aria-hidden="true">
+    <img src="assets/desk.webp" width="1909" height="824" alt="" fetchpriority="high">
+    <svg viewBox="0 0 1909 824" focusable="false">
+      <defs>
+        <!-- Theme the watercolor at paint time so previewing a swatch needs no new image. -->
+        <filter id="desk-sage" color-interpolation-filters="sRGB">
+          <feColorMatrix values="-.34 1.26 .14 0 .003
+                                 -.08 1.13 -.07 0 .043
+                                  .32 -.10 .69 0 .035
+                                  0 0 0 1 0"/>
+        </filter>
+        <filter id="desk-mist" color-interpolation-filters="sRGB">
+          <feColorMatrix values="-.34 1.18 .17 0 .015
+                                  -.12 1.08 .05 0 .04
+                                  .22 .78 .014 0 .068
+                                  0 0 0 1 0"/>
+        </filter>
+        <filter id="desk-night" color-interpolation-filters="sRGB">
+          <feColorMatrix values=".96 -.2 .04 0 .04
+                                  .01 .74 .12 0 .025
+                                  .06 -.32 1.04 0 .125
+                                  0 0 0 1 0"/>
+        </filter>
+      </defs>
+      <g class="night-sky" fill="#ffda96">
+        <path d="M601 52a52 52 0 1 0 57 73c-47 12-75-35-57-73Z"/>
+        <path d="M729 51q2 21 18 23-16 2-18 23-2-21-18-23 16-2 18-23M457 120q2 15 15 17-13 1-15 17-2-16-15-17 13-2 15-17"/>
+        <circle cx="862" cy="133" r="6"/>
+      </g>
+    </svg>
+  </div>
 </header>
 <main class="home" id="main">
   <section class="library" aria-label="技术文章">
     <div class="library-heading" hidden>
       <h2 class="latest-title">最近文章</h2>
-      <div class="views" hidden>
+      <div class="views" role="group" aria-label="浏览方式" hidden>
         <button type="button" aria-pressed="true" aria-controls="series">文章系列</button>
         <button type="button" aria-pressed="false" aria-controls="latest">最近文章</button>
       </div>
@@ -43,20 +83,25 @@
         <span>全部文章</span>
       </button>
     </div>
-    <template id="figure">
-      <svg class="article-art" viewBox="0 0 72 56" aria-hidden="true" focusable="false"><use></use></svg>
-    </template>
     <div id="latest" hidden>
       <ol class="timeline"></ol>
       <nav class="pager" aria-label="文章分页" hidden></nav>
       <span class="visually-hidden" role="status"></span>
     </div>
     <section id="series" aria-label="文章系列">
-      <h2>文章系列</h2>
+      <div class="section-heading">
+        <h2>文章系列</h2>
+        <div class="series-controls" role="group" aria-label="浏览文章系列" hidden>
+          <button type="button" class="back" aria-label="上一个系列" aria-controls="series-strip" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          <span class="series-position" aria-live="polite"></span>
+          <button type="button" class="forward" aria-label="下一个系列" aria-controls="series-strip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div id="series-strip" role="group" aria-label="选择系列查看章节" hidden></div>
       <details class="series-card">
         <summary>
           <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#exchange"/></svg>
-          <span>vLLM Ascend P/D 分离</span><small>3 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+          <span><span class="series-family">vLLM Ascend</span> P/D 分离</span><small>3 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
         </summary>
         <ol class="series-chapters">
           <li><a href="posts/vllm-ascend-mooncake-pd/01-pull-push.html" data-date="2026-12-11" data-figure="exchange" data-intro="Pull 由 D 端读，Push 由 P 端写。">P/D 分离中的 Pull 与 Push 模式</a></li>
@@ -68,7 +113,7 @@
       <details class="series-card">
         <summary>
           <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#sparse"/></svg>
-          <span>vLLM Ascend HiSparse</span><small>1 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+          <span><span class="series-family">vLLM Ascend</span> HiSparse</span><small>1 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
         </summary>
         <ol class="series-chapters">
           <li><a href="posts/vllm-ascend-hisparse/01-decode.html" data-date="2026-12-26" data-figure="hisparse" data-intro="32K 个位置里只选 2K，剩下的 KV 放在哪？">为什么要引入 HiSparse</a></li>
@@ -78,7 +123,7 @@
       <details class="series-card">
         <summary>
           <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#parallel"/></svg>
-          <span>vLLM Ascend 推理并行</span><small>5 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+          <span><span class="series-family">vLLM Ascend</span> 推理并行</span><small>5 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
         </summary>
         <ol class="series-chapters">
           <li><a href="posts/ascend-parallel/01-groups.html" data-date="2026-12-01" data-figure="mesh" data-intro="同一个进程，为什么会有不同的 rank？">什么是通信域</a></li>
@@ -92,7 +137,7 @@
       <details class="series-card">
         <summary>
           <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#table"/></svg>
-          <span>vLLM KV cache 分组机制</span><small>3 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+          <span><span class="series-family">vLLM KV cache</span> 分组机制</span><small>3 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
         </summary>
         <ol class="series-chapters">
           <li><a href="posts/vllm-kv-cache-grouping/01-grouping-basics.html" data-date="2026-11-23" data-figure="cache" data-intro="为什么一张 block table 不够用？">为什么要给 KV cache 分组</a></li>
@@ -104,7 +149,7 @@
       <details class="series-card" data-short-name="vLLM KV Connector">
         <summary>
           <svg class="series-art" viewBox="0 0 72 56" aria-hidden="true"><use href="assets/diagrams.svg?v=8#schedule"/></svg>
-          <span>vLLM KV Connector 调度流程</span><small>4 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
+          <span><span class="series-family">vLLM KV Connector</span> 调度流程</span><small>4 篇 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></small>
         </summary>
         <ol class="series-chapters">
           <li><a href="posts/vllm-kv-connector-scheduling-flow/01-scheduler.html" data-date="2026-11-16" data-figure="schedule" data-intro="前缀命中后，还要分配多少个块？">Scheduler 与 KV Connector</a></li>
@@ -116,26 +161,33 @@
       </details>
     </section>
   </section>
-  <aside class="sidebar">
-    <section class="site-count" id="map" aria-labelledby="map-title">
-      <div class="map-heading">
-        <h2 id="map-title">访客地图</h2>
-        <p class="pageview-total" hidden><span class="visually-hidden">全站</span>浏览量 <output id="pageview-total" aria-live="polite"></output></p>
+  <section class="site-count" id="map" aria-labelledby="map-title">
+    <div class="section-heading">
+      <h2 id="map-title">访客地图</h2>
+      <div class="map-controls" role="group" aria-label="地图缩放" hidden>
+        <button type="button" class="zoom-reset" disabled>复位</button>
+        <button type="button" class="zoom-out" aria-label="缩小地图" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <output class="map-scale" aria-label="地图倍率">1×</output>
+        <button type="button" class="zoom-in" aria-label="放大地图"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
       </div>
+    </div>
+    <div class="map-layout">
       <div class="visitor-map">
         <div class="map-viewport" role="group" aria-label="地图视图">
           <img src="assets/visitor-basemap.png" alt="世界地图" width="720" height="360">
         </div>
         <span class="visitor-tooltip" hidden></span>
       </div>
-      <div class="map-controls" role="group" aria-label="地图缩放" hidden>
-        <button type="button" class="zoom-out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
-        <output class="map-scale" aria-label="地图倍率">1×</output>
-        <button type="button" class="zoom-in" aria-label="放大地图" title="放大地图">+</button>
-        <button type="button" class="zoom-reset" disabled>复位</button>
+      <p class="map-status" hidden>浏览统计暂不可用</p>
+      <div class="pageview-total" hidden>
+        <div class="map-totals">
+          <p><span class="stat-label">累计浏览</span><output id="pageview-total" aria-live="polite"></output><span class="stat-unit">次浏览</span></p>
+          <p hidden><span class="stat-label">国家和地区</span><span id="region-total"></span><span class="stat-unit">个国家和地区</span></p>
+        </div>
+        <ol class="map-list" aria-label="按浏览量排列的国家和地区"></ol>
       </div>
-    </section>
-  </aside>
+    </div>
+  </section>
 </main>
 <footer class="site-footer">
   <span>© 2026 grant</span>
