@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="以 Llama 3 8B、TP=4 为例，说明 P 如何注册并汇总各个 Worker 的 KV 布局，以及 D 如何查询和复用这些布局。">
+  <title>Pull 模式下的 KV 布局注册与查询 · MooncakeConnectorV2</title>
+<style>
+:root{color-scheme:light;--ink:#24384b;--muted:#677887;--line:#dce4e9;--blue:#265f93;--paper:#fffefa}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.95 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}header{max-width:820px;margin:auto;padding:28px 28px 18px;display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);font-size:13px}.brand{color:var(--ink);font-weight:650}.series-nav{max-width:820px;margin:26px auto 0;padding:0 28px;font-size:14px}.series-nav ol{margin:0;padding-left:1.5em}.series-nav li{margin:5px 0}.series-nav a{color:var(--muted)}.series-nav a[aria-current=page]{color:var(--blue);font-weight:650}main{min-width:0}.article{max-width:820px;margin:36px auto 0;padding:0 28px}h1{font-size:33px;line-height:1.5;letter-spacing:-.035em;margin:0 0 30px;font-weight:720}h2{font-size:24px;line-height:1.65;margin:50px 0 18px;font-weight:680}h3{font-size:20px;line-height:1.65;margin-top:28px}p{margin:17px 0}strong{font-weight:650}code{font:.84em/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;background:#edf2f5;border-radius:3px;padding:2px 4px}pre{overflow:auto;background:#edf2f5;border-left:3px solid #b4c9d9;padding:18px 20px;font-size:14px;line-height:1.8}pre code{font-size:inherit;line-height:inherit;background:none;padding:0;overflow-wrap:normal}figure{width:100%;margin:32px 0}figure>a{display:block;border:1px solid var(--line);border-radius:7px;overflow:hidden}figure img{display:block;width:100%;max-width:100%;height:auto}.table-wrap{overflow-x:auto;margin:24px 0}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7}th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}th{background:#edf2f5}ol,ul{padding-left:1.4em}li{margin:9px 0}.article article>ul:last-child{font-size:14px}.pagination{display:flex;justify-content:space-between;gap:25px;border-top:1px solid var(--line);margin-top:40px;padding-top:22px;font-size:14px}.pagination a{max-width:48%}.pagination .next{margin-left:auto;text-align:right}.downloads{margin:28px 0 44px;font-size:13px;color:var(--muted)}.downloads summary{cursor:pointer}.downloads a{display:inline-block;margin:5px 18px 5px 0}.landing{max-width:820px;margin:52px auto 0;padding:0 28px 40px}.landing h1{font-size:39px;margin-bottom:20px}.intro{max-width:740px;color:#52697c;margin-bottom:34px}.cards{padding:0;list-style:none;margin:0}.cards li{margin:0;border-top:1px solid var(--line);padding:30px 0}.chapter-number{font:13px/1.8 ui-monospace,monospace;color:var(--muted);display:block;margin-bottom:7px}.cards h2{font-size:24px;margin:0 0 11px;line-height:1.5}.cards p{font-size:16px;color:#617588;line-height:1.85;margin:0}.thumbnail{display:block;margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}.thumbnail img{display:block;width:100%;height:auto}
+.chapter-nav{margin:26px 0;padding:14px 18px;border:1px solid var(--line);border-radius:6px;font-size:14px;line-height:1.8}.chapter-nav summary{cursor:pointer;font-weight:600}.chapter-nav ol{margin:12px 0 0;padding-left:1.4em}.chapter-nav li{margin:8px 0}.chapter-nav a{color:var(--muted);overflow-wrap:anywhere}.chapter-nav a:hover,.chapter-nav a:focus-visible{color:var(--blue);text-decoration:underline}
+.version-note{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.8}
+@media(min-width:1320px){.article{position:relative}.chapter-nav{position:absolute;left:100%;top:0;bottom:0;width:220px;margin:0;padding:0;border:0;border-radius:0}.chapter-nav details{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;padding:0 12px 0 20px;border-left:1px solid var(--line)}}
+@media(max-width:650px){body{font-size:16px}header{padding:22px 20px 15px}.series-nav{padding:0 20px;margin-top:20px}.article{padding:0 20px;margin-top:29px}h1{font-size:27px}h2{font-size:22px;margin-top:38px}figure{margin:26px 0}pre{font-size:12px;padding:14px}.landing{margin-top:34px;padding:0 20px 30px}.landing h1{font-size:31px}.cards li{padding:26px 0}.cards h2{font-size:23px}.pagination{font-size:13px;gap:18px}}
+@media print{header,.series-nav,.chapter-nav,.pagination,.downloads{display:none}.article{max-width:none;margin:0;padding:0}body{font-size:10pt}h2{break-after:avoid}figure{width:100%;margin:20px 0;break-inside:avoid}}
+</style>
+  <style>
+  .article figcaption{color:var(--muted);font-size:14px;line-height:1.75;margin-top:8px}
+  .article figure + pre{margin-top:0}
+  .article .wide-timeline{margin-bottom:14px}
+  #pull-rank-layout{max-width:470px;margin-inline:auto}
+  .article h1{text-wrap:balance}
+  .article p{ text-wrap:pretty }
+  @media(min-width:651px) and (max-width:815px){.article pre{font-size:12px}}
+  .article p code,.article td code{word-break:normal}
+  .article :is(p, h2, h3, figcaption){text-wrap:pretty}
+  @media(max-width:650px){.article .chapter-nav summary{cursor:pointer}}
+  .article .block-name{white-space:nowrap}
+  .sources{color:var(--muted);font-size:14px}
+  .diagram-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:7px;background:#fff}
+  .diagram-scroll a{display:block}
+  .diagram-scroll picture{display:block}
+  .skip{position:absolute;left:16px;top:-60px;background:var(--paper);padding:8px}
+  .skip:focus{top:6px}
+  .diagram-scroll:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+  .article h4{font-size:18px;line-height:1.55;margin:28px 0 12px;font-weight:680}
+  .article pre{margin-bottom:0}
+  .article .sources{margin-top:8px;line-height:1.7}
+  @media(max-width:720px){.article pre{padding:12px 10px;font-size:clamp(10px,2.85vw,12px)}.article pre>code{white-space:pre-wrap;overflow-wrap:anywhere}}
+  .article pre[id]{scroll-margin-top:74px}
+  .article h2[id],.article figure[id],.article h3[id],.article p[id]{scroll-margin-top:64px}
+  .article .table-wrap code{overflow-wrap:anywhere}
+  .article .table-wrap td:first-child code{overflow-wrap:anywhere}
+  .article p.code-owner{font-size:14px;margin:19px 0 5px;color:var(--muted)}
+  .article .code-owner code{background:transparent;font-size:.94em;padding:0}
+  .article p.code-owner+pre{margin-top:0}
+  .article .code-owner a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  @media(max-width:520px){.article .table-wrap th,.article .table-wrap td{padding:9px 8px}}
+  .article .table-wrap th{font-weight:600}
+  .article pre>code{white-space:pre-wrap;overflow-wrap:anywhere}
+  .article pre[id]{font-size:12px;padding-inline:12px}
+  @media(max-width:740px){.article pre[id]{padding:12px 10px;font-size:clamp(11px,2.1vw,12px)}}
+  </style>
+  <link rel="canonical" href="https://bowgneo.github.io/posts/vllm-ascend-mooncake-pd/04-pull-layout.html">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#fdfdfa">
+  <link rel="stylesheet" href="../../assets/theme.css?v=paper-14">
+  <script src="../../assets/theme.js?v=paper-14"></script>
+  <script src="../../assets/pageviews.js" defer></script>
+  <link rel="stylesheet" href="../../assets/code-format.css?v=paper-14">
+  <script src="../../assets/prism.min.js" data-manual defer></script>
+  <script src="../../assets/code-format.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header><nav aria-label="站点导航"><a class="brand" href="../../">grant</a> <span aria-hidden="true">/</span> <a href="index.html">系列目录</a></nav></header>
+<main class="article" id="main">
+<article>
+<h1>Pull 模式下的 KV 布局注册与查询</h1>
+<aside class="chapter-nav"><details open><summary>章节导航</summary><nav aria-label="本篇章节"><ol>
+  <li><a href="#pull-layout">GQA 的 Q head 与 KV head 切分</a></li>
+  <li><a href="#pull-register">P Worker 注册 KV cache</a></li>
+  <li><a href="#pull-collect-rpc">P 端按 rank 汇总 KV 布局</a></li>
+  <li><a href="#pull-query">D Worker 查询 KV 布局</a></li>
+</ol></nav></details></aside>
+<p class="version-note">vLLM Ascend 0.34 · MooncakeConnectorV2 · 第四课上篇</p>
+<p>沿用<a href="03-pull-lease.html#source-blocks">上一课的请求</a>。192 个输入 token 中，D 已缓存前 64 个 token 的 KV，还需从 P 读取 token 64～191 的 KV。</p>
+<h2 id="pull-layout">GQA 的 Q head 与 KV head 切分</h2>
+<p><a href="https://arxiv.org/pdf/2407.21783#page=7">Llama 3 8B</a> 每层有 32 个 Q head 和 8 个 KV head，每 4 个 Q head 共享 1 个 KV head。P 和 D 均采用 <code>TP=4</code>，每个 rank 负责 8 个 Q head 和 2 个 KV head。</p>
+<p>以 D 的 rank 3 为例。Q head 24～27 共享 KV head 6，Q head 28～31 共享 KV head 7。因此，对每个输入 token，rank 3 只需要 KV head 6、7 的 K 和 V。</p>
+<p>P 和 D 的切分方式相同。<strong>D 的 rank 3 从 P 的 rank 3 读取这 128 个 token 的 KV</strong>，覆盖全部 32 层，每层只读取 KV head 6、7 的 K 和 V。</p>
+<figure class="wide-timeline" id="pull-rank-layout">
+  <div class="diagram-scroll"><a href="assets/narrow-86-pull-gqa-ranks.svg" target="_blank" rel="noopener" aria-label="放大查看配图">
+    <img src="assets/narrow-86-pull-gqa-ranks.svg" width="534" height="697" alt="P 和 D 的 TP rank 0 到 3 从上到下排列。rank 3 的 Q head 24～27 共享 KV head 6，Q head 28～31 共享 KV head 7。" loading="lazy">
+  </a></div>
+</figure>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/model_executor/models/llama.py#L142-L156">Llama 的 Q head 和 KV head 切分</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L661-L670">每个 rank 的 KV head 范围</a></p>
+<h2 id="pull-register">P Worker 注册 KV cache</h2>
+<p>Llama 3 8B 的 32 个 attention 层在每个 Worker 的 <code>kv_caches</code> 字典中各占一项。每个 cache entry 以层名为键，保存该层的 K、V tensor。</p>
+<pre id="pull-cache-entries"><code class="language-python"># P 的 rank 3 · 字典结构节选
+kv_caches = {
+    ...
+    "model.layers.1.self_attn.attn":  (K1, V1),
+    "model.layers.2.self_attn.attn":  (K2, V2),
+    ...
+    "model.layers.31.self_attn.attn": (K31, V31),
+}</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/worker/v2/attn_utils.py#L2108-L2128"><code>kv_caches[layer_name] = (k_cache, v_cache)</code></a></p>
+<p>4 个 rank 使用相同的层名。以第 1 层为例，rank 0 的 K、V tensor 保存 KV head 0、1 的数据，rank 3 的则保存 KV head 6、7 的数据。</p>
+<p>本例中 Mooncake 使用 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py#L100-L115"><code>HND</code> 布局</a>。K、V tensor 的 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/attention/attention_v1.py#L112-L121">shape</a> 都是 <code>[num_blocks, 2, block_size, head_size]</code>。在 rank 3 上，第二维的下标 0、1 分别对应 KV head 6、7。</p>
+<p>P Worker 向 Mooncake Transfer Engine <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_worker.py#L692-L694">注册 KV cache 内存</a>，并将各层的 K、V 布局保存在 <code>MooncakeTransferMetadata</code> 中。D 用其中的 <code>local_ip</code> 和 <code>te_rpc_port</code> 访问这个 Worker 的传输引擎。</p>
+<figure class="wide-timeline" id="pull-register-memory">
+  <div class="diagram-scroll"><a href="assets/93-pull-register-memory.svg" target="_blank" rel="noopener" aria-label="放大查看 P Worker 注册 KV cache 的示意图">
+    <picture><source media="(max-width: 650px)" srcset="assets/narrow-93-pull-register-memory.svg" width="692" height="785"><img src="assets/93-pull-register-memory.svg" width="912" height="785" alt="P 的 rank 3 上，model.layers.1.self_attn.attn 包含 k_cache 和 v_cache，二者都保存 KV head 6、7。传输引擎的 get_rpc_port() 返回 te_rpc_port。" loading="lazy"></picture>
+  </a></div>
+</figure>
+<p class="code-owner">P · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_worker.py#L576-L716"><code>MooncakeBaseConnectorWorker</code></a>　调用处 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py#L184-L186"><code>MooncakeBaseConnector.register_kv_caches()</code></a></p>
+<pre id="pull-publish-layout"><code class="language-python">def register_kv_caches(
+    self,
+    kv_caches: dict[str, torch.Tensor | list[torch.Tensor]],
+) -&gt; None:
+    ...
+    for tensor_config in self.kv_cache_config.kv_cache_tensors:
+        for layer_name in get_kv_cache_tensor_layers(tensor_config):
+            ...
+            cache_or_caches = kv_caches.get(layer_name)
+            ...
+            base_addrs: list[int] = []
+            block_strides: list[int] = []
+            block_lens: list[int] = []
+            block_shapes: list[tuple[int, ...]] = []
+            ...
+            spec = self.kv_cache_specs[spec_index]
+            caches = as_kv_cache_tensors(cache_or_caches)
+            ...
+            if shared_page_metadata is not None:
+                ...
+            else:
+                # 本例依次处理 k_cache、v_cache
+                for cache in caches:
+                    ...
+                    element_size = cache.element_size()
+                    block_shape = self._get_transfer_block_shape(spec, cache)
+                    base_addrs.append(cache.data_ptr())
+                    block_strides.append(cache.stride(0) * element_size)
+                    block_lens.append(math.prod(block_shape) * element_size)
+                    block_shapes.append(block_shape)
+                    ...
+            layer_names.append(layer_name)
+            ...
+            kv_caches_base_addr.append(base_addrs)         # [[K_addr, V_addr], ...]
+            block_strides_per_layer.append(block_strides)  # [[K_stride, V_stride], ...]
+            block_lens_per_layer.append(block_lens)        # [[K_len, V_len], ...]
+            block_shapes_per_layer.append(block_shapes)    # [[K_shape, V_shape], ...]
+            ...
+    ...
+    transfer_metadata = MooncakeTransferMetadata(
+        engine_id=self.engine_id,           # P 实例 ID
+        te_rpc_port=self.te_rpc_port,       # 本 Worker 的传输引擎 RPC 端口
+        block_size=self.block_size,
+        # ...
+        num_blocks=self.num_blocks,
+        layer_names=layer_names,
+        # ...
+        kv_caches_base_addr=kv_caches_base_addr,
+        block_strides=block_strides_per_layer,
+        block_lens=block_lens_per_layer,
+        block_shapes=block_shapes_per_layer,
+        # ...
+        local_ip=self.side_channel_host,
+        # ...
+    )
+    self.transfer_metadata = transfer_metadata
+    self.xfer_handshake_metadata = transfer_metadata</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/model_executor/models/llama.py#L285-L297">Llama 的 self_attn</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/model_executor/models/llama.py#L212-L221">attention 层名</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_worker.py#L696-L716">保存各层布局</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_worker.py#L377-L378">获取传输引擎的 RPC 端口</a></p>
+<h2 id="pull-collect-rpc">P 端按 rank 汇总 KV 布局</h2>
+<p>P 启动时，4 个 Worker 分别注册本地 KV cache。注册完成后，<code>EngineCore</code> 创建 Scheduler，再通过 Executor 收集 4 份 <code>MooncakeTransferMetadata</code>，按 rank 汇总后交给 Scheduler 的 Pull Connector。这样，<strong>D 只需查询一次，就能拿到全部 4 个 Worker 的布局。</strong></p>
+<p>本例中 <code>PP=1</code>、<code>PCP=1</code>，<code>EngineCore</code> 用 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/worker/worker.py#L1374-L1393">各个 Worker 返回的 <code>(pp_rank, tp_rank)</code></a> 作为字典 <code>content</code> 的键。以 TP rank 3 为例，<code>content[(0, 3)]</code> 记录了该 Worker 的传输引擎地址（<code>local_ip</code> 和 <code>te_rpc_port</code>），以及 KV head 6、7 在各层的 K、V tensor 布局。</p>
+<figure class="wide-timeline" id="pull-engine-workers">
+  <div class="diagram-scroll"><a href="assets/94-pull-collect.svg" target="_blank" rel="noopener" aria-label="放大查看 P 端汇总 KV 布局的时序图">
+    <picture><source media="(max-width: 650px)" srcset="assets/narrow-94-pull-collect.svg" width="672" height="992"><img src="assets/94-pull-collect.svg" width="994" height="992" alt="P 的 EngineCore 通过 Executor 向 4 个 Worker 收集已注册的 KV 布局，按 (pp_rank, tp_rank) 合并后，调用 set_xfer_handshake_metadata_pp_aware(content) 交给 Scheduler 的 Pull Connector。" loading="lazy"></picture>
+  </a></div>
+</figure>
+<p class="code-owner">P · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L959-L979"><code>EngineCore</code></a>　调用处 <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/engine/core.py#L176-L216"><code>EngineCore.__init__()</code></a></p>
+<pre id="pull-collect-layout"><code class="language-python">def _set_kv_connector_handshake_metadata(self) -&gt; None:
+    kv_connector = self.scheduler.get_kv_connector()
+    if kv_connector is not None:
+        xfer_handshake_metadata = (
+            self.model_executor.get_kv_connector_handshake_metadata()
+        )
+
+        if xfer_handshake_metadata:
+            content: dict[tuple[int, int], Any] = {}
+            for worker_dict in xfer_handshake_metadata:
+                if worker_dict is not None:
+                    content.update(worker_dict)
+            # 本例中 content 的键为 (0, 0)、(0, 1)、(0, 2)、(0, 3)
+            kv_connector.set_xfer_handshake_metadata_pp_aware(content)</code></pre>
+<p class="sources"><a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/executor/abstract.py#L285-L288">Executor 向各个 Worker 发起 RPC</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_worker.py#L392-L394">Worker 返回已注册的布局</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py#L172-L178">Connector 转交汇总结果</a> · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L501-L525">Pull Connector 启动查询服务</a></p>
+<h2 id="pull-query">D Worker 查询 KV 布局</h2>
+<p>P 完成 prefill 后，随 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L678-L689"><code>kv_transfer_params</code></a> 返回实例 ID（<code>remote_engine_id</code>）和 Scheduler 上的布局查询地址（<code>remote_host</code>、<code>remote_port</code>）。</p>
+<p>D 的每个 Worker 都独立缓存 P 的布局。接收线程调用 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L222-L229"><code>_get_remote_metadata()</code></a>，先用 <code>remote_engine_id</code> 查本地缓存。首次访问这个 P 实例时，接收线程向 P 的 Pull Connector 发送查询消息 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L50"><code>b"get_meta_msg"</code></a>，一次取回 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_scheduler.py#L183-L186">4 个 P Worker 的布局</a>。</p>
+<figure class="wide-timeline" id="pull-query-timeline">
+  <div class="diagram-scroll"><a href="assets/95-pull-query.svg" target="_blank" rel="noopener" aria-label="放大查看 D 的 rank 3 首次查询和后续复用布局的时序图">
+    <picture><source media="(max-width: 650px)" srcset="assets/narrow-95-pull-query.svg" width="688" height="989"><img src="assets/95-pull-query.svg" width="982" height="989" alt="D 的 rank 3 调用 _get_remote_metadata() 查本地缓存。首次未命中，接收线程向 P 发送 get_meta_msg 查询消息并缓存全部 4 个 rank 的布局。下一条请求命中同一 P 实例的布局缓存，无需再次查询 P。" loading="lazy"></picture>
+  </a></div>
+</figure>
+<p>以 D 的 rank 3 读取第 1 层的 KV 为例。接收线程按层名找到这一层在 P 端的下标，按 KV head 选出 P 端的 Worker，再用这两个结果从 P 返回的布局中查出 <a href="#pull-cache-entries"><code>K1</code> 和 <code>V1</code></a> 的起始地址。</p>
+<figure class="wide-timeline" id="pull-layout-lookup">
+  <div class="diagram-scroll"><a href="assets/96-pull-layout-lookup.svg" target="_blank" rel="noopener" aria-label="放大查看 D 的 rank 3 如何用三项缓存定位 K1 和 V1">
+    <picture><source media="(max-width: 650px)" srcset="assets/narrow-96-pull-layout-lookup.svg" width="650" height="1133"><img src="assets/96-pull-layout-lookup.svg" width="962" height="863" alt="三项缓存都以 remote_engine_id 为键。remote_layer_index_pairs 给出下标对 (1, 1)，remote_tp_rank_groups 给出 [[3]]。D 在 remote_metadata 中取出 P 的 rank 3 的传输引擎地址，并用 P 端下标 1 查到 K1 和 V1 的起始地址。" loading="lazy"></picture>
+  </a></div>
+</figure>
+<ul>
+  <li><code>remote_layer_index_pairs</code> 记录同一层在 D 和 P 各自的 <code>layer_names</code> 列表中的位置。两端的排列顺序可能不同，D <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L415-L434">按层名逐一匹配</a>。假设 <code>model.layers.1.self_attn.attn</code> 在两边都排第二，D 就记下 <code>(1, 1)</code>。第一个下标用于查 D 的目标地址，第二个用于查 P 的源地址。</li>
+  <li><code>remote_tp_rank_groups</code> 记录每层的 KV 可以从哪些 P Worker 读取。D 的 rank 3 需要 KV head 6、7，本例中<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L631-L659">只有 P 的 rank 3 保存这两个 KV head</a>，匹配结果为 <code>[[3]]</code>。</li>
+  <li><code>remote_metadata</code> 保存 P 返回的布局。D 找到 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L296-L316">rank 3 的记录</a>，从 <code>kv_caches_base_addr[1]</code> 取出 <code>K1</code> 和 <code>V1</code> 的起始地址。<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1426-L1427">同一条记录中的 <code>local_ip</code> 和 <code>te_rpc_port</code></a> 指向该 Worker 的 Mooncake Transfer Engine。</li>
+</ul>
+<p>下一条请求的 <code>remote_engine_id</code> 相同时，D 可以直接<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L704-L713">复用这三项信息</a>。只要缺一项，D 就会重新查询 P，并重新匹配层名和 KV head。</p>
+<p class="code-owner">D · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1529-L1574"><code>MooncakePullRecvingThread</code></a>　调用处 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L222-L229"><code>_process_next_request()</code></a></p>
+<pre id="pull-query-code"><code class="language-python">def _get_remote_metadata(
+    self,
+    remote_engine_id: str,
+    remote_host: str,
+    remote_port: int,
+) -&gt; MooncakeTransferMetadataGroups:
+    with self.remote_metadata_lock:
+        cached_metadata = self.remote_metadata.get(remote_engine_id)
+        if (
+            cached_metadata is not None
+            and self.remote_tp_rank_groups.get(remote_engine_id) is not None
+            and self.remote_layer_index_pairs.get(remote_engine_id) is not None
+        ):
+            return cached_metadata
+
+    # 任一项缺失，重新向 P 查询布局
+    path = make_zmq_path("tcp", remote_host, remote_port)
+    with zmq_ctx(zmq.REQ, path) as sock:
+        ...
+        # b"get_meta_msg" 标识布局查询消息
+        ensure_zmq_send(
+            sock,
+            self.encoder.encode((b"get_meta_msg",)),
+            path,
+        )
+        metadata_bytes = ensure_zmq_recv(sock, path)
+    ...
+    transfer_metadata = self.decoder.decode(metadata_bytes)
+    # 核对 P 的实例 ID，检查各个 rank 的布局是否齐全
+    self._validate_remote_metadata(transfer_metadata, remote_engine_id)
+    remote_tp_rank_groups, remote_layer_index_pairs = (
+        self._build_remote_transfer_layout(transfer_metadata)
+    )
+    with self.remote_metadata_lock:
+        # 本例中，D 的 rank 3 从 P 的 rank 3 读取 KV head 6、7
+        self.remote_tp_rank_groups[remote_engine_id] = remote_tp_rank_groups
+        # 每一对下标按 (D 本地层下标, P 远端层下标) 排列
+        self.remote_layer_index_pairs[remote_engine_id] = remote_layer_index_pairs
+        # P 返回的 KV 布局
+        self.remote_metadata[remote_engine_id] = transfer_metadata
+    ...
+    return transfer_metadata</code></pre>
+<p>即使两条请求复用同一份布局，D 也要根据每条请求的 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/metadata.py#L228-L238"><code>remote_block_ids</code> 和前缀命中长度</a>分别确定要读取的 block，再结合布局中的 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L285-L294"><code>block_strides</code> 和 <code>block_lens</code></a> 计算读取地址和长度。</p>
+<nav class="pagination" aria-label="文章导航"><a rel="prev" href="03-pull-lease.html">← 上一篇<br>Pull 模式下的源 block 租约</a><a class="next" href="index.html">系列目录</a></nav>
+</article></main>
+</body></html>

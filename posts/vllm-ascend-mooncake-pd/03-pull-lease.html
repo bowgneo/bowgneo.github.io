@@ -459,6 +459,6 @@ def request_finished(
 <h4>已安排 READ，D 等所有 rank 读完再通知 P</h4>
 <p><strong>客户端取消请求后，Worker 已经发出的 READ 仍可能在执行。</strong>图中，D 的 rank 0 已经读完，rank 1 还在读取 P 上的 <code>block 24</code>。如果 P 提前把 <code>block 24</code> 分配给另一条请求，P Worker 就可能在 D 的 rank 1 读完之前，用新请求的 KV 覆盖这块内存。</p>
 <p>这条请求的所有源 block 共用一份租约。只要 rank 1 还在读，D 就要继续续租。等所有 rank 都读完，D 再<a href="#pull-recv-finished">停止续租并通知 P</a>。</p>
-<nav class="pagination" aria-label="文章导航"><a rel="prev" href="02-async-kv-scheduling.html">← 上一篇<br>异步 KV 接收与请求调度</a><a class="next" href="index.html">系列目录</a></nav>
+<nav class="pagination" aria-label="文章导航"><a rel="prev" href="02-async-kv-scheduling.html">← 上一篇<br>异步 KV 接收与请求调度</a><a class="next" rel="next" href="04-pull-layout.html">下一篇 →<br>Pull 模式下的 KV 布局注册与查询</a></nav>
 </article></main>
 </body></html>
