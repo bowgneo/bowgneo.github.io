@@ -37,7 +37,7 @@
     <li>
       <h2><a href="04-pull-layout.html">Pull 模式下的 KV 布局注册与查询</a></h2>
       <p>以 Llama 3 8B、TP=4 为例，看 P 如何汇总 4 个 Worker 的 KV 布局，D 如何查询布局并定位各层 K、V tensor 的起始地址。</p>
-      <a class="thumbnail" href="04-pull-layout.html"><img src="assets/95-pull-query.svg" alt="D 的 rank 3 首次向 P 查询布局，后续请求命中缓存后直接复用" width="982" height="989" loading="lazy"></a>
+      <a class="thumbnail" href="04-pull-layout.html"><img src="assets/95-pull-query.svg" alt="P 返回传输参数，proxy 转发给 D，D Worker 向 P 查询 KV 布局" width="948" height="738" loading="lazy"></a>
     </li>
   </ol>
 </main>
