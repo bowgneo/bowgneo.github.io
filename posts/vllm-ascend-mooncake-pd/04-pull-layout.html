@@ -195,20 +195,20 @@ kv_caches = {
     <picture><source media="(max-width: 650px)" srcset="assets/narrow-95-pull-query.svg" width="688" height="989"><img src="assets/95-pull-query.svg" width="982" height="989" alt="D 的 rank 3 调用 _get_remote_metadata() 查本地缓存。首次未命中，接收线程向 P 发送 get_meta_msg 查询消息并缓存全部 4 个 rank 的布局。下一条请求命中同一 P 实例的布局缓存，无需再次查询 P。" loading="lazy"></picture>
   </a></div>
 </figure>
-<p id="pull-cache-formats">D 的 rank 3 从 P 的 rank 3 读取 32 层的 KV，每层只取 KV head 6、7 的数据。两端的 <code>layer_names</code> 都记录了 <code>kv_caches</code> 中的 <strong>cache entry 名称</strong>。D 按名称找到同一项在 P 的下标，再用这个下标查找 P 上 <a href="#pull-cache-entries">K、V tensor</a> 的起始地址。</p>
+<p id="pull-cache-formats">P 的 4 个 Worker 都有 <a href="#pull-cache-entries"><code>model.layers.2.self_attn.attn</code></a> 这个 cache entry，各自保存不同的 KV head。D 的 TP rank 3 需要 KV head 6、7，<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L624-L659">只有 P 的 TP rank 3 保存了这两个 head 的 K 和 V</a>。</p>
+<p>D 从缓存的 <code>remote_metadata</code> 中<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L296-L316">取出 P 端 TP rank 3 的记录</a>。发起 READ 时，D 用 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1426-L1427"><code>local_ip</code> 和 <code>te_rpc_port</code></a> 访问该 Worker 的 Mooncake Transfer Engine，用 <code>kv_caches_base_addr[12]</code> 取得该层 K、V tensor 的起始地址。</p>
 <figure class="wide-timeline" id="pull-layout-lookup">
-  <div class="diagram-scroll"><a href="assets/96-pull-layout-lookup.svg" target="_blank" rel="noopener" aria-label="放大查看同一 cache entry 名称在 D 和 P 的 layer_names 中的下标">
-    <picture><source media="(max-width: 650px)" srcset="assets/narrow-96-pull-layout-lookup.svg" width="650" height="1268"><img src="assets/96-pull-layout-lookup.svg" width="962" height="1040" alt="按完整的 cache entry 名称匹配两端的 layer_names。model.layers.2.self_attn.attn 在 D 的下标是 2，在 P 的下标是 12。model.layers.10.self_attn.attn 在 D 的下标是 10，在 P 的下标是 2。字典的键 0 表示 P 的 PP rank 0，[[3]] 中的 3 表示 P 的 TP rank 3。D 从该 Worker 的 kv_caches_base_addr[12] 取出 K2 和 V2 的起始地址。" loading="lazy"></picture>
+  <div class="diagram-scroll"><a href="assets/96-pull-layout-lookup.svg" target="_blank" rel="noopener" aria-label="放大查看 D 的 TP rank 3 从哪个 P Worker 读取 KV 及其地址">
+    <picture><source media="(max-width: 650px)" srcset="assets/narrow-96-pull-layout-lookup.svg" width="678" height="1025"><img src="assets/96-pull-layout-lookup.svg" width="958" height="978" alt="D 的 TP rank 3 从 P 的 TP rank 3 读取 KV head 6、7。model.layers.2.self_attn.attn 在 D 的下标为 2，在 P 返回的列表中下标为 12。D 用 P 的传输引擎地址访问该 Worker，从其 kv_caches_base_addr[12] 取得 K、V tensor 的起始地址。" loading="lazy"></picture>
   </a></div>
-  <figcaption>图中假设 D 按层号排列。P 按<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L276">完整名称的字典序排列</a>，<code>layers.10.</code> 到 <code>layers.19.</code> 都排在 <code>layers.2.</code> 前面。因此 <code>model.layers.2.self_attn.attn</code> 在 D 的下标是 <code>2</code>，在 P 的下标是 <code>12</code>。</figcaption>
+  <figcaption>图中假设 D 按层号排列。P <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L276">按完整名称的字典序排列</a>，第 10～19 层排在第 2 层前面，所以第 2 层在 P 的下标是 <code>12</code>。图中设备地址为示例值。</figcaption>
 </figure>
-<p>图中两个字典的键 <code>0</code> 都表示 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L155-L168">P 的 PP rank</a>。本例 <code>PP=1</code>，32 层都在同一个流水线阶段，编号为 <code>0</code>。</p>
+<p>除了 P 返回的布局，D 还会缓存两项匹配结果。</p>
 <ul>
-  <li><code>remote_layer_index_pairs</code> 记录<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L415-L434">同名 cache entry 在两端的下标</a>。<code>(2, 12)</code> 中，前一个数是 D 的下标，后一个数是 P 的下标。</li>
-  <li><code>remote_tp_rank_groups</code> 记录每层的 KV 可以从哪些 P Worker 读取。<code>(2, 12)</code> 对应 <code>[[3]]</code>。KV head 6、7 属于同一个分片，<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L624-L659">只有 P 的 TP rank 3 保存这个分片</a>。</li>
-  <li><code>remote_metadata</code> 保存 P 返回的布局。D 找到 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/base_scheduler.py#L296-L316">rank 3 的记录</a>，从 <code>kv_caches_base_addr[12]</code> 取出 <code>K2</code> 和 <code>V2</code> 的起始地址。<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1426-L1427">同一条记录中的 <code>local_ip</code> 和 <code>te_rpc_port</code></a> 指向该 Worker 的 Mooncake Transfer Engine。</li>
+  <li><strong><code>remote_layer_index_pairs</code> 记录同名 cache entry 在两端的下标。</strong>D <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L415-L434">按名称匹配</a>得到 <code>(2, 12)</code>。本地的 <code>kv_caches_base_addr[2]</code> 给出目标 tensor 的起始地址，<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1313-L1326">P 端 TP rank 3 的 <code>kv_caches_base_addr[12]</code></a> 给出源 tensor 的起始地址。</li>
+  <li><strong><code>remote_tp_rank_groups</code> 记录每个 KV 分片可从哪些 P rank 读取。</strong>D 用 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L781-L785"><code>(2, 12)</code> 查到 <code>[[3]]</code></a>。KV head 6、7 在同一个分片中，唯一的候选来源是 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1055-L1064">P 的 TP rank 3</a>。</li>
 </ul>
-<p>下一条请求的 <code>remote_engine_id</code> 相同时，D 可以直接<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L704-L713">复用这三项信息</a>。只要缺一项，D 就会重新查询 P，并重新匹配层名和 KV head。</p>
+<p>D 以 <code>remote_engine_id</code> 为键查询缓存。<a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1534-L1543">三项都命中</a>时，D 就无需再次向 P 查询布局。</p>
 <p class="code-owner">D · <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1529-L1574"><code>MooncakePullRecvingThread</code></a>　调用处 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L222-L229"><code>_process_next_request()</code></a></p>
 <pre id="pull-query-code"><code class="language-python">def _get_remote_metadata(
     self,
@@ -244,15 +244,16 @@ kv_caches = {
         self._build_remote_transfer_layout(transfer_metadata)
     )
     with self.remote_metadata_lock:
-        # 本例中，D 的 rank 3 从 P 的 rank 3 读取 KV head 6、7
+        # 两个字典的键 0 都表示 P 的 PP rank 0（本例 PP=1）
+        # {0: {(2, 12): [[3]], ...}}，从 P 的 TP rank 3 读取
         self.remote_tp_rank_groups[remote_engine_id] = remote_tp_rank_groups
-        # 每一对下标按 (D 本地层下标, P 远端层下标) 排列
+        # {0: [..., (2, 12), ...]}，同名 entry 的下标按 (D, P) 排列
         self.remote_layer_index_pairs[remote_engine_id] = remote_layer_index_pairs
-        # P 返回的 KV 布局
+        # P 返回的布局包含各 Worker 的传输引擎地址和 K、V tensor 起始地址
         self.remote_metadata[remote_engine_id] = transfer_metadata
     ...
     return transfer_metadata</code></pre>
-<p>下标对 <code>(2, 12)</code> 定位到两端第 2 层的 K、V tensor。具体读取哪些 block，还取决于请求的 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/metadata.py#L228-L238"><code>remote_block_ids</code> 和前缀命中长度</a>。下篇沿用第 2 层，算出 P 的 <code>block 13</code> 和 D 的 <code>block 41</code> 的读写地址。</p>
+<p>D 已经知道两端 K、V tensor 的起始地址。具体读取哪些 block，还取决于请求的 <a href="https://github.com/vllm-project/vllm-ascend/blob/3a0a5311555df3cbafedfb9fbb2496161adc2d97/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/metadata.py#L228-L238"><code>remote_block_ids</code> 和前缀命中长度</a>。下篇沿用第 2 层，算出 P 的 <code>block 13</code> 和 D 的 <code>block 41</code> 的读写地址。</p>
 <nav class="pagination" aria-label="文章导航"><a rel="prev" href="03-pull-lease.html">← 上一篇<br>Pull 模式下的源 block 租约</a><a class="next" href="index.html">系列目录</a></nav>
 </article></main>
 </body></html>
